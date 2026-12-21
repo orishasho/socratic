@@ -1,0 +1,52 @@
+# Socratic
+
+A Hebrew math tutor for 8th graders (linear equations) that guides with questions and never gives away the answer. Built in a few days as an evals-first agent project.
+
+## Read first
+
+- `CONTEXT.md` is the domain glossary. Use its terms exactly (Step, Valid Step, Progress, Detour, Stuck Signal, Hint Ladder, Reveal, Answer Leak, Repair, Outcome...) in code, tests, commit messages and docs. If a new concept appears, propose a glossary entry rather than inventing a synonym.
+- `docs/adr/` holds architecture decisions. Do not contradict an ADR without proposing a new one.
+
+## Architecture rule (ADR 0001)
+
+Code owns the teaching flow; the model only writes the wording.
+- Step validity, Progress, Stuck Signal handling, Hint Ladder level, Reveal and Outcome are decided by deterministic TypeScript, never by a prompt.
+- The model is called with an explicit instruction (e.g. "level-2 hint toward the next Step, do not state it") and returns Hebrew text.
+- Every Tutor reply passes the Answer Leak guardrail before the Student sees it: deterministic equation check, then an LLM check, then up to 2 Repairs, then the fixed safe reply.
+
+## Stack
+
+- Next.js 16 (App Router) + TypeScript, one app for UI and API routes. Its APIs may differ from what you remember: read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code. `next dev` writes a managed `AGENTS.md`; leave it alone and commit it. UI is Hebrew, `dir="rtl"`, gender-neutral address.
+- `@anthropic-ai/sdk` for model calls. Model names live only in `lib/config/models.ts`, selected by `MODEL_PROFILE` (`dev` = Haiku 5.5 everywhere; `report` = Sonnet 5.5 Tutor, Haiku 5.5 Simulated Students and classifier, Opus 5.5 judge).
+- Math checking with `nerdamer` / `mathjs`; never ask the model whether math is correct.
+- Tests: Vitest. Eval scripts run with `tsx`.
+- Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
+- Evals: `npm run eval -- run [--persona=…] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]`, `npm run eval:quick`, then `npm run eval -- judge|export|calibrate <runDir>`. `--offline` runs the whole harness with rule-based stand-ins (no API key) to check the code-owned flow.
+
+## Layout
+
+- `lib/domain/` – pure domain logic (Problem generation, Step checking, Progress, Hint Ladder state machine, Outcome). No LLM calls; fully unit-tested.
+- `lib/agent/` – the Tutor turn entry point (`takeTurn`), the model port, the Hint Ladder, Message classification and the wording instructions.
+- `lib/guardrails/` – Answer Leak detection and Repair.
+- `evals/` – Personas, Simulated Student, conversation runner, metrics, judge, CLI; results go to `evals/results/` (git-ignored).
+- `docs/build-log/` – dated entries: what broke, metric before, change, metric after. Add an entry whenever an eval reveals a failure.
+
+## Working agreements
+
+- Domain logic is test-first (red → green → refactor).
+- After changing anything in `lib/agent/` or `lib/guardrails/`, the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
+- Never put real student data anywhere. Transcripts in evals are synthetic or from the teacher role-playing.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are local markdown files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `CONTEXT.md` plus `docs/adr/`. See `docs/agents/domain.md`.

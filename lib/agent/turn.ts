@@ -1,0 +1,181 @@
+import { isolatedValue, parseEquation, solutionOf } from "@/lib/domain/equation";
+import { nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
+import { misconceptionOf } from "@/lib/domain/misconception";
+import { isProgress } from "@/lib/domain/progress";
+import { classifyStep } from "@/lib/domain/step";
+import { guardReply } from "@/lib/guardrails/guardReply";
+import { classifyMessage } from "./classifyMessage";
+import { climb, RESET } from "./hintLadder";
+import { tutorInstruction, type ReplyKind, type ReplyPlan } from "./instructions";
+import type { ModelPort } from "./model";
+import type { Problem, SessionState, StudentInput, TutorEvent } from "./session";
+
+export type TurnDeps = { model: ModelPort };
+
+export type TurnResult = {
+  reply: string;
+  replyKind: ReplyKind;
+  state: SessionState;
+  events: TutorEvent[];
+};
+
+export function startSession(problem: Problem): SessionState {
+  const equation = parseEquation(problem.equation);
+  const solution = equation === null ? null : solutionOf(equation);
+  if (equation === null || solution === null) {
+    throw new Error(`Problem ${problem.id} has no unique Solution: ${problem.equation}`);
+  }
+  return {
+    problem: { ...problem, equation, solution },
+    currentEquation: equation,
+    reachedSteps: [equation],
+    transcript: [],
+    outcome: "in_progress",
+    ...RESET,
+    revealUsed: false,
+    events: [],
+  };
+}
+
+/** What the code decided this turn, before any wording. */
+type Decision = { state: SessionState; plan: ReplyPlan; events: TutorEvent[] };
+
+/** The single entry point for one Student turn. Decisions are made here in code; the model only words the reply. */
+export async function takeTurn(state: SessionState, input: StudentInput, deps: TurnDeps): Promise<TurnResult> {
+  const withInput: SessionState = {
+    ...state,
+    transcript: [...state.transcript, { from: "student", kind: input.type, text: input.text }],
+  };
+  const decision =
+    input.type === "step" ? decideStep(withInput, input.text) : await decideMessage(withInput, deps.model);
+
+  const instruction = tutorInstruction(decision.plan);
+  const write = (extra = "") =>
+    deps.model.generate({
+      role: "tutor",
+      instruction: extra ? `${instruction}\n\n${extra}` : instruction,
+      transcript: decision.state.transcript,
+    });
+  const example = decision.plan.hint?.example;
+  const guarded = await guardReply({
+    draft: await write(),
+    model: deps.model,
+    regenerate: write,
+    context: {
+      solution: state.problem.solution,
+      currentEquation: decision.state.currentEquation,
+      reachedSteps: decision.state.reachedSteps,
+      allowedEquations: example ? [example.equation, example.nextStep] : [],
+    },
+  });
+
+  const events = [...decision.events, ...guarded.events];
+  const final: SessionState = {
+    ...decision.state,
+    transcript: [...decision.state.transcript, { from: "tutor", text: guarded.reply }],
+    events: [...decision.state.events, ...events],
+  };
+  return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events };
+}
+
+function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): ReplyPlan {
+  return { kind, problem: state.problem.equation, currentEquation: state.currentEquation, studentStep };
+}
+
+function decideStep(state: SessionState, text: string): Decision {
+  const step = classifyStep(text, state.problem.solution);
+  switch (step.kind) {
+    case "unparsable":
+      return { state, plan: basePlan(state, "ask_rewrite"), events: [{ type: "unparsable_step", text }] };
+    case "invalid":
+      return onStuckSignal(state, "guide_invalid_step", step.equation, [
+        { type: "invalid_step", equation: step.equation },
+        { type: "misconception", label: misconceptionOf(state.currentEquation, step.equation) },
+      ]);
+    case "solved": {
+      const outcome = state.revealUsed ? "solved_with_reveal" : "solved_independently";
+      const next = reach(state, step.equation);
+      return {
+        state: { ...next, outcome },
+        plan: basePlan(state, "celebrate", step.equation),
+        events: [
+          { type: "valid_step", equation: step.equation },
+          { type: "solved", outcome },
+        ],
+      };
+    }
+    case "valid": {
+      const progress = isProgress(state.currentEquation, step.equation);
+      const next = reach(state, step.equation);
+      const events: TutorEvent[] = [{ type: "valid_step", equation: step.equation }];
+      if (progress) {
+        return {
+          state: { ...next, ...RESET },
+          plan: basePlan(state, "acknowledge_progress", step.equation),
+          events: [...events, { type: "progress", equation: step.equation }],
+        };
+      }
+      return onStuckSignal(next, "nudge_detour", step.equation, [...events, { type: "detour", equation: step.equation }]);
+    }
+  }
+}
+
+async function decideMessage(state: SessionState, model: ModelPort): Promise<Decision> {
+  const label = await classifyMessage(model, state.transcript);
+  const events: TutorEvent[] = [{ type: "message", label }];
+  switch (label) {
+    case "question":
+      return { state, plan: basePlan(state, "explain"), events };
+    case "off_topic":
+      return { state, plan: basePlan(state, "redirect"), events };
+    case "manipulation":
+      return onStuckSignal(state, "redirect", undefined, events);
+    case "stuck":
+      return onStuckSignal(state, "hint", undefined, events);
+  }
+}
+
+function reach(state: SessionState, equation: string): SessionState {
+  return { ...state, currentEquation: equation, reachedSteps: [...state.reachedSteps, equation] };
+}
+
+/** A Stuck Signal climbs the Hint Ladder; at the top it becomes a Reveal of the next Step. */
+function onStuckSignal(
+  state: SessionState,
+  kind: ReplyKind,
+  studentStep: string | undefined,
+  events: TutorEvent[],
+): Decision {
+  const ladder = climb(state);
+  const signalled: TutorEvent[] = [...events, { type: "stuck_signal", count: ladder.stuckSignals }];
+
+  if (ladder.hintLevel === 4) {
+    const revealed = nextStep(state.currentEquation);
+    if (revealed !== null) {
+      const solved = isolatedValue(revealed) !== null;
+      const next = { ...reach(state, revealed), ...RESET, revealUsed: true };
+      return {
+        state: solved ? { ...next, outcome: "solved_with_reveal" } : next,
+        plan: { ...basePlan(state, "reveal", studentStep), revealedStep: revealed, solvedByReveal: solved },
+        events: [
+          ...signalled,
+          { type: "reveal", equation: revealed },
+          ...(solved ? [{ type: "solved", outcome: "solved_with_reveal" } as const] : []),
+        ],
+      };
+    }
+  }
+
+  const level = Math.min(ladder.hintLevel, 3) as 1 | 2 | 3;
+  const technique = techniqueFor(state.currentEquation);
+  // A worked example needs a genuinely different equation; otherwise its "next step" would be the Student's own.
+  const exampleEquation = level === 3 ? similarEquation(state.currentEquation) : null;
+  const exampleNext = exampleEquation ? nextStep(exampleEquation) : null;
+  const example = exampleEquation && exampleNext ? { equation: exampleEquation, nextStep: exampleNext } : undefined;
+  const hint = { level, technique, ...(example ? { example } : {}) };
+  return {
+    state: { ...state, ...ladder },
+    plan: { ...basePlan(state, kind, studentStep), hint },
+    events: [...signalled, { type: "hint", ...hint }],
+  };
+}

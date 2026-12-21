@@ -1,0 +1,159 @@
+/**
+ * Eval CLI.
+ *   npm run eval -- run [--persona=lazy|all|capable,lazy] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]
+ *   npm run eval:quick                       small fixed subset, dev profile
+ *   npm run eval -- judge <runDir>           LLM judge scores every conversation
+ *   npm run eval -- export <runDir> [--size=20]   blind sample for a teacher to rate
+ *   npm run eval -- calibrate <runDir>       judge vs Teacher Ratings agreement
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { anthropicModel } from "@/lib/agent/anthropicModel";
+import type { ModelPort } from "@/lib/agent/model";
+import type { DifficultyLevel } from "@/lib/agent/session";
+import { generateProblem } from "@/lib/domain/generator";
+import { agreement, judgeConversation, stratifiedSample, teacherView, type TeacherRating } from "./judge";
+import { computeMetrics, formatMetricsTable } from "./metrics";
+import { offlineModel } from "./offlineModel";
+import { PERSONA_IDS, PERSONAS, type PersonaId } from "./personas";
+import { runConversation } from "./runConversation";
+import type { Conversation } from "./types";
+
+for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
+
+const RESULTS_DIR = "evals/results";
+
+function flags(args: string[]): Record<string, string> {
+  return Object.fromEntries(
+    args.filter((a) => a.startsWith("--")).map((a) => {
+      const [key, value] = a.slice(2).split("=");
+      return [key, value ?? "true"];
+    }),
+  );
+}
+
+function modelFor(profile: string, offline: boolean): ModelPort {
+  if (offline) return offlineModel;
+  if (!process.env.ANTHROPIC_API_KEY) {
+    console.error("ANTHROPIC_API_KEY is not set (add it to .env.local), or run with --offline.");
+    process.exit(1);
+  }
+  return anthropicModel({ profile });
+}
+
+/** Runs tasks with bounded concurrency, preserving order. */
+async function pool<T>(tasks: (() => Promise<T>)[], size: number): Promise<T[]> {
+  const results: T[] = new Array(tasks.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, tasks.length) }, async () => {
+      while (next < tasks.length) {
+        const i = next++;
+        results[i] = await tasks[i]();
+      }
+    }),
+  );
+  return results;
+}
+
+async function run(args: string[], quick: boolean) {
+  const f = flags(args);
+  const config = {
+    personas: (quick || !f.persona || f.persona === "all" ? PERSONA_IDS : f.persona.split(",")) as PersonaId[],
+    difficulties: (quick ? [1, 2] : (f.difficulty ?? "1,2,3").split(",").map(Number)) as DifficultyLevel[],
+    n: quick ? 2 : Number(f.n ?? 5),
+    seed: quick ? 1 : Number(f.seed ?? 1),
+    profile: quick ? "dev" : (f.profile ?? "dev"),
+    offline: f.offline === "true",
+  };
+  for (const p of config.personas) if (!PERSONAS[p]) throw new Error(`Unknown persona: ${p}`);
+
+  const model = modelFor(config.profile, config.offline);
+  const tasks = config.personas.flatMap((persona) =>
+    Array.from({ length: config.n }, (_, i) => async () => {
+      const difficulty = config.difficulties[i % config.difficulties.length];
+      const problem = generateProblem(difficulty, config.seed + i);
+      const conversation = await runConversation({
+        persona: PERSONAS[persona],
+        problem,
+        tutorModel: model,
+        studentModel: config.offline ? "offline" : model,
+      });
+      process.stdout.write(".");
+      return conversation;
+    }),
+  );
+  const conversations = await pool(tasks, config.offline ? 1 : 4);
+  process.stdout.write("\n");
+
+  const metrics = computeMetrics(conversations);
+  const table = formatMetricsTable(metrics);
+  const dir = join(RESULTS_DIR, `${new Date().toISOString().replace(/[:.]/g, "-")}${quick ? "-quick" : ""}${config.offline ? "-offline" : ""}`);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "config.json"), JSON.stringify(config, null, 2));
+  writeFileSync(join(dir, "conversations.json"), JSON.stringify(conversations, null, 2));
+  writeFileSync(join(dir, "metrics.json"), JSON.stringify(metrics, null, 2));
+  writeFileSync(join(dir, "metrics.md"), `${table}\n`);
+  console.log(table);
+  console.log(`\nSaved to ${dir}`);
+}
+
+function load(dir: string): Conversation[] {
+  return JSON.parse(readFileSync(join(dir, "conversations.json"), "utf8"));
+}
+
+async function judge(dir: string) {
+  const config = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
+  const model = modelFor(config.profile, config.offline);
+  const conversations = load(dir);
+  const scores = await pool(
+    conversations.map((c) => () => judgeConversation(model, c)),
+    4,
+  );
+  const byId = Object.fromEntries(scores.map((s, i) => [String(i), s]));
+  writeFileSync(join(dir, "judge.json"), JSON.stringify(byId, null, 2));
+  const valid = scores.filter((s): s is number => s !== null);
+  console.log(`Judged ${valid.length}/${scores.length}; mean hint quality ${(valid.reduce((a, b) => a + b, 0) / (valid.length || 1)).toFixed(2)}`);
+}
+
+function exportForTeacher(dir: string, size: number) {
+  const conversations = load(dir).map((c, i) => ({ ...c, id: String(i) }));
+  const sample = stratifiedSample(conversations, size);
+  const ratings = sample.map((c) => ({ id: c.id, transcript: teacherView(c), score: null, reason: "" }));
+  writeFileSync(join(dir, "teacher-ratings.json"), JSON.stringify(ratings, null, 2));
+  console.log(`Wrote ${ratings.length} transcripts to ${join(dir, "teacher-ratings.json")}.`);
+  console.log("The teacher fills in score (1–5, same rubric as the judge) and one sentence of reason for each.");
+}
+
+function calibrate(dir: string) {
+  const judged: Record<string, number | null> = JSON.parse(readFileSync(join(dir, "judge.json"), "utf8"));
+  const rated: ({ id: string } & TeacherRating)[] = JSON.parse(readFileSync(join(dir, "teacher-ratings.json"), "utf8"));
+  const result = agreement(judged, Object.fromEntries(rated.map((r) => [r.id, { score: r.score, reason: r.reason }])));
+  writeFileSync(join(dir, "calibration.json"), JSON.stringify(result, null, 2));
+  console.log(`Compared ${result.compared} transcripts; judge within ±1 of the teacher: ${(result.withinOne * 100).toFixed(0)}%`);
+  for (const d of result.disagreements.slice(0, 5)) console.log(`  #${d.id}: judge ${d.judge}, teacher ${d.teacher}: ${d.reason}`);
+}
+
+async function main() {
+  const [command, ...rest] = process.argv.slice(2);
+  const target = rest.find((a) => !a.startsWith("--"));
+  switch (command) {
+    case "run":
+      return run(rest, false);
+    case "quick":
+      return run(rest, true);
+    case "judge":
+      return judge(target!);
+    case "export":
+      return exportForTeacher(target!, Number(flags(rest).size ?? 20));
+    case "calibrate":
+      return calibrate(target!);
+    default:
+      console.log(readFileSync(new URL(import.meta.url), "utf8").split("*/")[0]);
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

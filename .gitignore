@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env
+.env*.local
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+evals/results/*
+!evals/results/.gitkeep
+.DS_Store
+coverage/
+build/
+*.pem
+npm-debug.log*
+.scratch/*.tmp
+.claude/.last-quick-eval

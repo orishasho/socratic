@@ -1,0 +1,108 @@
+import nerdamer from "nerdamer";
+import { solutionOf } from "./solution";
+
+/** A linear expression a·x + b. */
+export type Linear = { a: number; b: number };
+
+const EPSILON = 1e-9;
+const ALLOWED = /^[0-9x+\-*/().=]+$/;
+
+export function nearlyEqual(p: number, q: number): boolean {
+  return Math.abs(p - q) < EPSILON;
+}
+
+/**
+ * Normalizes how Students type equations (spaces, unicode minus, ×, ÷, capital X)
+ * and returns the canonical form, or null when the text is not a single
+ * parsable equation in x.
+ */
+export function parseEquation(text: string): string | null {
+  const normalized = text
+    .trim()
+    .replace(/[\u2212\u2013\u2014]/g, "-")
+    .replace(/[×·]/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/X/g, "x")
+    .replace(/\s+/g, "");
+  if (!normalized || !ALLOWED.test(normalized)) return null;
+  const sides = normalized.split("=");
+  if (sides.length !== 2 || !sides[0] || !sides[1]) return null;
+  try {
+    sides.forEach((side) => evaluate(side, 0));
+  } catch {
+    return null;
+  }
+  if (sides.some((side) => linearOf(side) === null)) return null;
+  return normalized;
+}
+
+function evaluate(expression: string, x: number): number {
+  return Number(nerdamer(expression, { x: String(x) }).evaluate().text({ decimal: true }));
+}
+
+/** Coefficients of a side that is linear in x, or null if it isn't linear. */
+export function linearOf(expression: string): Linear | null {
+  try {
+    const f0 = evaluate(expression, 0);
+    const f1 = evaluate(expression, 1);
+    const f2 = evaluate(expression, 2);
+    if (![f0, f1, f2].every(Number.isFinite)) return null;
+    const a = f1 - f0;
+    if (!nearlyEqual(f2 - f1, a)) return null;
+    return { a: round(a), b: round(f0) };
+  } catch {
+    return null;
+  }
+}
+
+function round(n: number): number {
+  return Math.round(n * 1e9) / 1e9;
+}
+
+export function sidesOf(equation: string): [string, string] {
+  const [left, right] = equation.split("=");
+  return [left, right];
+}
+
+export function coefficientsOf(equation: string): { left: Linear; right: Linear } {
+  const [left, right] = sidesOf(equation);
+  return { left: linearOf(left)!, right: linearOf(right)! };
+}
+
+/** The value v when the equation is literally `x=v` or `v=x`, otherwise null. */
+export function isolatedValue(equation: string): number | null {
+  const [left, right] = sidesOf(equation);
+  const constant = (side: string) => {
+    const l = linearOf(side);
+    return l && nearlyEqual(l.a, 0) && !side.includes("x") ? l.b : null;
+  };
+  if (left === "x") return constant(right);
+  if (right === "x") return constant(left);
+  return null;
+}
+
+export { solutionOf };
+
+/** Formats a·x + b compactly: "3x-7", "-x", "x", "5", "0". */
+export function formatLinear({ a, b }: Linear): string {
+  const coefficient = (n: number) => formatNumber(n);
+  let out = "";
+  if (!nearlyEqual(a, 0)) {
+    out = nearlyEqual(a, 1) ? "x" : nearlyEqual(a, -1) ? "-x" : `${coefficient(a)}x`;
+  }
+  if (!nearlyEqual(b, 0) || out === "") {
+    const n = formatNumber(b);
+    out = out === "" ? n : b < 0 ? `${out}${n}` : `${out}+${n}`;
+  }
+  return out;
+}
+
+export function formatNumber(n: number): string {
+  if (Number.isInteger(round(n))) return String(round(n));
+  // Express non-integers as a reduced fraction where possible.
+  for (let d = 2; d <= 100; d++) {
+    const num = n * d;
+    if (nearlyEqual(num, Math.round(num))) return `${Math.round(num)}/${d}`;
+  }
+  return String(round(n));
+}

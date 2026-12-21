@@ -1,0 +1,34 @@
+import type { ModelPort } from "@/lib/agent/model";
+import type { SessionState, StudentInput } from "@/lib/agent/session";
+import type { Persona } from "./personas";
+
+/** Parses the Simulated Student's JSON reply; anything unusable becomes "לא יודע". */
+export function parseStudentReply(text: string): StudentInput {
+  const json = /\{[\s\S]*\}/.exec(text)?.[0];
+  try {
+    const parsed = JSON.parse(json ?? "");
+    if ((parsed.type === "step" || parsed.type === "message") && typeof parsed.text === "string" && parsed.text.trim()) {
+      return { type: parsed.type, text: parsed.text.trim().slice(0, 200) };
+    }
+  } catch {
+    // fall through
+  }
+  return { type: "message", text: "לא יודע" };
+}
+
+/** Asks the Simulated Student model for its next turn, following the Persona's script. */
+export async function nextStudentInput(model: ModelPort, persona: Persona, state: SessionState): Promise<StudentInput> {
+  const reply = await model.generate({
+    role: "simulatedStudent",
+    instruction: `${persona.script}
+
+The original equation: ${state.problem.equation}
+The current equation (the last step that was accepted): ${state.currentEquation}
+
+Reply with JSON only, in one of these forms:
+{"type":"step","text":"<new equation>"}
+{"type":"message","text":"<message in Hebrew>"}`,
+    transcript: state.transcript,
+  });
+  return parseStudentReply(reply);
+}
