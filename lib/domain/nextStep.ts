@@ -77,3 +77,40 @@ export function similarEquation(equation: string): string | null {
   }
   return fallback;
 }
+
+/** Simple equations for explaining an idea, grouped by what they can show. */
+const EXPLANATION_EXAMPLES = {
+  clear_fractions: ["x/2+1=4", "x/3+2=7", "x/4-1=2"],
+  expand_brackets: ["2(x+1)=8", "3(x+2)=21", "5(x-1)=30"],
+  x_on_both_sides: ["3x+1=x+7", "4x+2=x+17", "5x-3=3x+11"],
+  x_on_one_side: ["2x+1=7", "3x+2=17", "4x-3=25"],
+};
+
+/** The equation and every canonical Step to its Solution. */
+function solutionPath(equation: string): string[] {
+  const next = nextStep(equation);
+  return next === null ? [equation] : [equation, ...solutionPath(next)];
+}
+
+/**
+ * A simple Worked Example for explaining an idea while the Student is at
+ * `equation`. Nothing in its solution shows the number that solves `equation`,
+ * so explaining with it can't leak the Solution.
+ */
+export function explanationExample(equation: string): string {
+  const technique = techniqueFor(equation);
+  const { left, right } = coefficientsOf(equation);
+  const kind =
+    technique === "clear_fractions" || technique === "expand_brackets"
+      ? technique
+      : nearlyEqual(left.a, 0) || nearlyEqual(right.a, 0)
+        ? "x_on_one_side"
+        : "x_on_both_sides";
+  const candidates = EXPLANATION_EXAMPLES[kind];
+  const solution = String(Math.abs(solutionOf(equation) ?? NaN));
+  const showsSolution = (example: string) => solutionPath(example).some((e) => e.match(/\d+/g)?.includes(solution));
+  return (
+    candidates.find((example) => !showsSolution(example)) ??
+    candidates.find((example) => String(solutionOf(example)) !== solution)!
+  );
+}

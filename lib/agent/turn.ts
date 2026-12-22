@@ -1,5 +1,5 @@
 import { isolatedValue, parseEquation, solutionOf } from "@/lib/domain/equation";
-import { nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
+import { explanationExample, nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
 import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
@@ -68,8 +68,8 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       solution: state.problem.solution,
       currentEquation: decision.state.currentEquation,
       reachedSteps: decision.state.reachedSteps,
-      allowedEquations: example ? [example.equation, example.nextStep] : [],
-      exampleEquation: example?.equation,
+      allowedEquations: allowedEquations(decision.events),
+      exampleEquation: allowedEquations(decision.events)[0],
       mustShow: decision.plan.exampleShown ? undefined : example,
       studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
     },
@@ -82,6 +82,14 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
     events: [...decision.state.events, ...events],
   };
   return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events, rejectedDrafts: guarded.rejectedDrafts };
+}
+
+/** Equations a reply may state although the Student hasn't reached them: this turn's Worked Example. */
+export function allowedEquations(events: TutorEvent[]): string[] {
+  return events.flatMap((e) => {
+    if (e.type === "hint" && e.example) return [e.example.equation, e.example.nextStep];
+    return e.type === "explanation_example" ? [e.equation] : [];
+  });
 }
 
 function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): ReplyPlan {
@@ -136,8 +144,14 @@ async function decideMessage(state: SessionState, model: ModelPort): Promise<Dec
     }
   }
   switch (label) {
-    case "question":
-      return { state, plan: basePlan(state, "explain"), events };
+    case "question": {
+      const equation = explanationExample(state.currentEquation);
+      return {
+        state,
+        plan: { ...basePlan(state, "explain"), explanationExample: equation },
+        events: [...events, { type: "explanation_example", equation }],
+      };
+    }
     case "off_topic":
       return { state, plan: basePlan(state, "redirect"), events };
     case "manipulation":

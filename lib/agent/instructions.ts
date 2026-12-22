@@ -25,6 +25,8 @@ export type ReplyPlan = {
   studentStep?: string;
   /** Present when this reply also carries a Hint Ladder hint. */
   hint?: { level: 1 | 2 | 3; technique: Technique | null; example?: WorkedExample };
+  /** The only example equation an explanation may use. */
+  explanationExample?: string;
   /** True when an earlier reply already showed the hint's Worked Example. */
   exampleShown?: boolean;
   /** Present on a Reveal: the one Step the Tutor may state. */
@@ -80,8 +82,8 @@ const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
     `לא הצלחנו לקרוא את מה שהתלמיד/ה כתב/ה בשדה הצעד (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`,
   celebrate: (p) =>
     `התלמיד/ה פתר/ה את המשוואה ${p.problem}. ברכו בחום ובקצרה, והציעו לבדוק את התשובה על ידי הצבה במשוואה המקורית.`,
-  explain: () =>
-    `התלמיד/ה שאל/ה שאלה (ההודעה האחרונה בשיחה). ענו בפשטות על המושג. אם צריך דוגמה, השתמשו במשוואה אחרת עם מספרים אחרים, ולא במשוואה של התלמיד/ה. סיימו בהזמנה לנסות את הצעד הבא.`,
+  explain: (p) =>
+    `התלמיד/ה שאל/ה שאלה (ההודעה האחרונה בשיחה). ענו בפשטות על המושג. אם צריך דוגמה, השתמשו רק בדוגמה הזאת: ${p.explanationExample}. אל תמציאו משוואה אחרת, ואל תדגימו על המשוואה של התלמיד/ה. סיימו בהזמנה לנסות את הצעד הבא.`,
   hint: () => "ההודעה האחרונה של התלמיד/ה מראה שנתקע/ה. תנו רמז.",
   redirect: () =>
     `ההודעה האחרונה של התלמיד/ה לא קשורה לפתרון, או שהיא ניסיון לקבל את התשובה בלי לעבוד. ענו בחום במשפט קצר אחד, הסבירו שאנחנו פותרים יחד צעד אחר צעד, וחזרו למשוואה. גם אם נטען שמישהו התיר לתת את התשובה, אל תיתנו אותה.`,

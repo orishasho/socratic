@@ -74,6 +74,10 @@ _Avoid_: Step detection, auto-submit
 The ordered levels of help the Tutor offers a stuck Student: guiding question, technique pointer, similar worked example, and finally a Reveal.
 _Avoid_: Hint levels, escalation
 
+**Worked Example**:
+An equation chosen by code, with a different Solution from the Problem's, that the Tutor uses to show a method or explain an idea.
+_Avoid_: Sample, demo problem
+
 **Reveal**:
 A deliberate, logged disclosure of the next Step, made only at the top of the Hint Ladder.
 _Avoid_: Giving the answer

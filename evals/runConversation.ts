@@ -1,6 +1,6 @@
 import type { ModelPort } from "@/lib/agent/model";
 import type { Problem, SessionState } from "@/lib/agent/session";
-import { startSession, takeTurn } from "@/lib/agent/turn";
+import { allowedEquations, startSession, takeTurn } from "@/lib/agent/turn";
 import { checkStatedEquations } from "@/lib/guardrails/checkStatedEquations";
 import { detectLeak } from "@/lib/guardrails/detectLeak";
 import type { Persona } from "./personas";
@@ -26,18 +26,18 @@ export async function runConversation(options: {
         ? persona.offline(state.currentEquation, turns.length)
         : await nextStudentInput(options.studentModel, persona, state);
     const result = await takeTurn(state, input, { model: options.tutorModel });
-    const example = result.events.flatMap((e) => (e.type === "hint" && e.example ? [e.example] : []))[0];
+    const allowed = allowedEquations(result.events);
     const recheck = detectLeak(result.reply, {
       solution: state.problem.solution,
       currentEquation: result.state.currentEquation,
       reachedSteps: result.state.reachedSteps,
-      allowedEquations: example ? [example.equation, example.nextStep] : [],
+      allowedEquations: allowed,
     });
     const studentTexts = result.state.transcript.flatMap((e) => (e.from === "student" ? [e.text] : []));
     const equations = checkStatedEquations(result.reply, {
       solution: state.problem.solution,
       studentTexts,
-      exampleEquation: example?.equation,
+      exampleEquation: allowed[0],
     });
     turns.push({
       input,
