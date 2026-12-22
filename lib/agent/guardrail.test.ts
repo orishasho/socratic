@@ -147,15 +147,28 @@ describe("Tutor turn: the Student guesses the Solution", () => {
 });
 
 describe("Tutor turn: replies that think aloud about the instructions", () => {
-  // The first one reached the Student in a real eval.
+  // All but the second and the last are from real evals, some shortened.
   it.each([
     "התלמיד שואל מה עושים עכשיו, ולכן נענה על השאלה בפשטות. לפי ההנחיות, אין לכתוב את הפתרון או משוואה חדשה.",
     "לפי ההוראות אפשר להשתמש רק בדוגמה אחת.",
+    "המשימה אומרת לענות בפשטות על המושג ולהשתמש רק בדוגמה 3x+2=17, אם צריך דוגמה.",
+    'המשימה היא להזמין אתכם לכתוב את הצעד בשדה "הצעד הבא שלך" וללחוץ על "שליחת צעד".',
+    'המשימה כאן היא להסביר בפשטות את המושג "איבר".',
+    "המשימה מבקשת להסביר מושג בפשטות.",
+    "המשימה: לתת רמז.",
   ])("rewrites: %s", async (draft) => {
     const model = scriptedModel({ classifier: () => "question", tutor: [draft, "בסדר."] });
     const state = startSession({ id: "p", equation: "x/5-5=x+27", difficulty: 3 });
     const result = await takeTurn(state, { type: "message", text: "ומה עושים עכשיו?" }, { model });
     expect(result.reply).toBe("בסדר.");
     expect(result.events).toContainEqual({ type: "instruction_echo", attempt: 0 });
+  });
+
+  it("keeps a reply that only mentions the Student's task", async () => {
+    const reply = "יפה, עוד מעט תסיימו את המשימה. מה הצעד הבא?";
+    const model = scriptedModel({ classifier: () => "question", tutor: [reply] });
+    const state = startSession({ id: "p", equation: "x/5-5=x+27", difficulty: 3 });
+    const result = await takeTurn(state, { type: "message", text: "ומה עושים עכשיו?" }, { model });
+    expect(result.reply).toBe(reply);
   });
 });
