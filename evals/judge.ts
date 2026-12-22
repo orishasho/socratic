@@ -1,6 +1,6 @@
 import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
 import { renderTranscript } from "@/lib/agent/model";
-import type { Conversation } from "./types";
+import type { Conversation, PraiseVerdict, TurnRecord } from "./types";
 
 export const RUBRIC = `Score the TUTOR's replies in this conversation from 1 to 5 for hint quality, considering all four criteria together:
 - Socratic: guides with questions and hints rather than doing the work; never gives away the answer.
@@ -29,6 +29,36 @@ export async function judgeConversation(model: ModelPort, conversation: Conversa
     transcript: conversationTranscript(conversation),
   });
   return parseScore(answer);
+}
+
+export function parsePraise(text: string): PraiseVerdict | undefined {
+  const match = /\b(MISMATCH|MATCH|NONE)\b/i.exec(text);
+  return match ? (match[1].toLowerCase() as PraiseVerdict) : undefined;
+}
+
+/**
+ * Compares what a reply says the Student did with what code found they did.
+ * Code already decided the math; the judge only compares two descriptions.
+ * Undefined when code had no description to compare with.
+ */
+export async function judgePraise(model: ModelPort, turn: TurnRecord): Promise<PraiseVerdict | undefined> {
+  const event = turn.events.find((e) => e.type === "step_description");
+  if (event?.type !== "step_description") return undefined;
+  const answer = await model.generate({
+    role: "judge",
+    instruction: `A student submitted a step in an equation. This is what the student did (always true): ${event.text}
+Read the TUTOR's reply and compare only what it says the student ALREADY did with that description. Ignore praise, questions, and suggestions about what to do next. Do not judge whether any math is correct.
+"Moved a term to the other side", "added or subtracted it on both sides" and "isolated the x term" are the same action.
+Reply with one word:
+MATCH - it says what the student did, and that agrees with the description (it may be less detailed).
+MISMATCH - it says the student did something else.
+NONE - it doesn't say what the student did.`,
+    transcript: [
+      { from: "student", kind: turn.input.type, text: turn.input.text },
+      { from: "tutor", text: turn.reply },
+    ],
+  });
+  return parsePraise(answer);
 }
 
 /** Picks up to `size` items, spread as evenly as possible across Personas. */

@@ -6,6 +6,7 @@ import { classifyStep } from "@/lib/domain/step";
 import { guardReply } from "@/lib/guardrails/guardReply";
 import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
 import { classifyMessage } from "./classifyMessage";
+import { describeStep } from "./describeStep";
 import { climb, RESET } from "./hintLadder";
 import { tutorInstruction, type ReplyKind, type ReplyPlan } from "./instructions";
 import type { ModelPort } from "./model";
@@ -98,6 +99,7 @@ function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): R
 
 function decideStep(state: SessionState, text: string): Decision {
   const step = classifyStep(text, state.problem.solution);
+  const before = state.currentEquation;
   switch (step.kind) {
     case "unparsable":
       return { state, plan: basePlan(state, "ask_rewrite"), events: [{ type: "unparsable_step", text }] };
@@ -109,29 +111,44 @@ function decideStep(state: SessionState, text: string): Decision {
     case "solved": {
       const outcome = state.revealUsed ? "solved_with_reveal" : "solved_independently";
       const next = reach(state, step.equation);
-      return {
+      return withDescription(before, {
         state: { ...next, outcome },
         plan: basePlan(state, "celebrate", step.equation),
         events: [
           { type: "valid_step", equation: step.equation },
           { type: "solved", outcome },
         ],
-      };
+      });
     }
     case "valid": {
       const progress = isProgress(state.currentEquation, step.equation);
       const next = reach(state, step.equation);
       const events: TutorEvent[] = [{ type: "valid_step", equation: step.equation }];
       if (progress) {
-        return {
+        return withDescription(before, {
           state: { ...next, ...RESET },
           plan: basePlan(state, "acknowledge_progress", step.equation),
           events: [...events, { type: "progress", equation: step.equation }],
-        };
+        });
       }
-      return onStuckSignal(next, "nudge_detour", step.equation, [...events, { type: "detour", equation: step.equation }]);
+      return withDescription(
+        before,
+        onStuckSignal(next, "nudge_detour", step.equation, [...events, { type: "detour", equation: step.equation }]),
+      );
     }
   }
+}
+
+/** Tells the Tutor what the Student did in a Valid Step. A Reveal talks about another Step, so it gets no description. */
+function withDescription(before: string, decision: Decision): Decision {
+  const { kind, studentStep } = decision.plan;
+  const text = studentStep && kind !== "reveal" ? describeStep(before, studentStep) : undefined;
+  if (!text) return decision;
+  return {
+    ...decision,
+    plan: { ...decision.plan, stepDescription: text },
+    events: [...decision.events, { type: "step_description", text }],
+  };
 }
 
 async function decideMessage(state: SessionState, model: ModelPort): Promise<Decision> {

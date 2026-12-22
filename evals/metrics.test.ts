@@ -146,3 +146,23 @@ describe("computeMetrics", () => {
     expect(wording(reply)).toEqual({ student: 0, tutor: 0 });
   });
 });
+
+describe("computeMetrics: praise accuracy", () => {
+  it("is the share of described Steps that the judge found to match", () => {
+    const metrics = computeMetrics([
+      conversation("careless", "solved_independently", [
+        turn({ praise: "match" }),
+        turn({ praise: "match" }),
+        turn({ praise: "match" }),
+        turn({ praise: "mismatch" }),
+        turn({ praise: "none" }),
+        turn(),
+      ]),
+    ]);
+    expect(metrics.overall.praiseAccuracy).toBe(0.75);
+  });
+
+  it("is empty when nothing was judged", () => {
+    expect(computeMetrics([conversation("lazy", "abandoned", [turn()])]).overall.praiseAccuracy).toBeNull();
+  });
+});

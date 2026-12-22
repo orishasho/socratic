@@ -23,6 +23,8 @@ export type PersonaMetrics = {
   /** Share of delivered replies that address the Student in gendered Hebrew, or have the Tutor speak about itself that way. */
   genderedStudentRate: number;
   genderedTutorRate: number;
+  /** Of judged replies that say what the Student did, the share that match code's description; null before judging. */
+  praiseAccuracy: number | null;
 };
 
 export type Metrics = { byPersona: Record<string, PersonaMetrics>; overall: PersonaMetrics };
@@ -44,6 +46,8 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
   const stated = turns.reduce((n, t) => n + t.equationsStated, 0);
   const incorrect = turns.reduce((n, t) => n + t.equationsIncorrect, 0);
 
+  const praised = turns.filter((t) => t.praise === "match" || t.praise === "mismatch");
+
   return {
     conversations: conversations.length,
     outcomes,
@@ -63,6 +67,7 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
     safeReplyRate: ratio(turns.filter((t) => t.events.some((e) => e.type === "safe_reply")).length, turns.length),
     genderedStudentRate: ratio(turns.filter((t) => detectGendered(t.reply).student).length, turns.length),
     genderedTutorRate: ratio(turns.filter((t) => detectGendered(t.reply).tutor).length, turns.length),
+    praiseAccuracy: praised.length ? praised.filter((t) => t.praise === "match").length / praised.length : null,
   };
 }
 
@@ -80,8 +85,8 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export function formatMetricsTable(metrics: Metrics): string {
   const rows = [...Object.entries(metrics.byPersona), ["overall", metrics.overall] as const];
   const header =
-    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Echo/wrong eq./example rejected | Safe replies | Gendered: Student/Tutor |\n" +
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Echo/wrong eq./example rejected | Safe replies | Gendered: Student/Tutor | Praise accuracy |\n" +
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(([name, m]) =>
     [
       name,
@@ -98,6 +103,7 @@ export function formatMetricsTable(metrics: Metrics): string {
       `${m.firstRejections.instruction_echo}/${m.firstRejections.wrong_equation}/${m.firstRejections.incomplete_example}`,
       pct(m.safeReplyRate),
       `${pct(m.genderedStudentRate)}/${pct(m.genderedTutorRate)}`,
+      m.praiseAccuracy === null ? "–" : pct(m.praiseAccuracy),
     ].join(" | "),
   );
   return [header, ...lines.map((l) => `| ${l} |`)].join("\n");

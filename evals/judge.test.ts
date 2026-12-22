@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreement, parseScore, stratifiedSample } from "./judge";
+import { agreement, parsePraise, parseScore, stratifiedSample } from "./judge";
 
 describe("parseScore", () => {
   it("reads the first score from 1 to 5", () => {
@@ -7,6 +7,15 @@ describe("parseScore", () => {
     expect(parseScore("Score: 2 because...")).toBe(2);
     expect(parseScore("no idea")).toBeNull();
     expect(parseScore("9")).toBeNull();
+  });
+});
+
+describe("parsePraise", () => {
+  it("reads the verdict, and nothing from an unclear answer", () => {
+    expect(parsePraise("MATCH")).toBe("match");
+    expect(parsePraise("Mismatch.")).toBe("mismatch");
+    expect(parsePraise("NONE")).toBe("none");
+    expect(parsePraise("I am not sure")).toBeUndefined();
   });
 });
 

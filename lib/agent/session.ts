@@ -26,6 +26,8 @@ export type TutorEvent =
   | { type: "valid_step"; equation: string }
   | { type: "progress"; equation: string }
   | { type: "detour"; equation: string }
+  /** What the Student did in a Valid Step, as the Tutor was told. */
+  | { type: "step_description"; text: string }
   | { type: "invalid_step"; equation: string }
   | { type: "unparsable_step"; text: string }
   | { type: "misconception"; label: Misconception }

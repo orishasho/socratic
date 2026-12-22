@@ -64,6 +64,24 @@ export function sidesOf(equation: string): [string, string] {
   return [left, right];
 }
 
+/** The top-level terms of one side, with their minus signs: "3(x-2)-4" → ["3(x-2)", "-4"]. */
+export function termsOf(side: string): string[] {
+  const terms: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < side.length; i++) {
+    const c = side[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if ((c === "+" || c === "-") && depth === 0 && i > 0 && !"*/(".includes(side[i - 1])) {
+      terms.push(side.slice(start, i));
+      start = i;
+    }
+  }
+  terms.push(side.slice(start));
+  return terms.map((term) => term.replace(/^\+/, ""));
+}
+
 export function coefficientsOf(equation: string): { left: Linear; right: Linear } {
   const [left, right] = sidesOf(equation);
   return { left: linearOf(left)!, right: linearOf(right)! };

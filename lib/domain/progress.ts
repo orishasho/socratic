@@ -1,17 +1,4 @@
-import { coefficientsOf, nearlyEqual, sidesOf } from "./equation";
-
-/** Number of top-level terms in one side, e.g. "3(x-2)+4" → 2. */
-function termCount(side: string): number {
-  let depth = 0;
-  let terms = 1;
-  for (let i = 0; i < side.length; i++) {
-    const c = side[i];
-    if (c === "(") depth++;
-    else if (c === ")") depth--;
-    else if ((c === "+" || c === "-") && depth === 0 && i > 0 && !"*/(".includes(side[i - 1])) terms++;
-  }
-  return terms;
-}
+import { coefficientsOf, nearlyEqual, sidesOf, termsOf } from "./equation";
 
 /**
  * How far an equation is from the form x = value; lower is closer.
@@ -27,8 +14,8 @@ export function distanceToSolved(equation: string): number {
   const brackets = (equation.match(/\(/g) ?? []).length;
   const fractions = (equation.match(/\//g) ?? []).length;
   return (
-    termCount(left) +
-    termCount(right) +
+    termsOf(left).length +
+    termsOf(right).length +
     (xBothSides ? 2 : 0) +
     (constantsBothSides ? 1 : 0) +
     (nonUnit ? 1 : 0) +

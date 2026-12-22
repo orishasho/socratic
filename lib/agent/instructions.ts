@@ -23,6 +23,8 @@ export type ReplyPlan = {
   currentEquation: string;
   /** The Student's Step in canonical form; only for parsed Steps, so no free text reaches the instruction. */
   studentStep?: string;
+  /** What the Student did in a Valid Step, worked out by code. */
+  stepDescription?: string;
   /** Present when this reply also carries a Hint Ladder hint. */
   hint?: { level: 1 | 2 | 3; technique: Technique | null; example?: WorkedExample };
   /** True when this hint or Redirect should also ask the Student to submit an equation they wrote. */
@@ -76,17 +78,24 @@ function hintText(hint: NonNullable<ReplyPlan["hint"]>, exampleShown = false): s
 /** Says nothing about whether the equation is right: the Student finds out by submitting it. */
 const INVITE_STEP = `הזמינו לכתוב אותה בשדה "הצעד הבא שלך" וללחוץ על "שליחת צעד", ואז נבדוק אותה יחד. אל תכתבו את המשוואה בעצמכם, ואל תגידו או תרמזו אם היא נכונה או לא.`;
 
+/** Keeps praise true: the model may only describe the change code recognized. */
+function praiseText({ stepDescription }: ReplyPlan): string {
+  return stepDescription
+    ? `מה שנעשה בצעד: ${stepDescription}. אם מתארים את הצעד, תארו רק את זה.`
+    : "שבחו בקצרה, בלי לתאר מה נעשה בצעד.";
+}
+
 const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
   acknowledge_progress: (p) =>
-    `התלמיד/ה כתב/ה צעד נכון שמקדם את הפתרון: ${p.studentStep}. אשרו בקצרה ועודדו להמשיך לצעד הבא, בלי לרמוז מהו.`,
+    `התלמיד/ה כתב/ה צעד נכון שמקדם את הפתרון: ${p.studentStep}. אשרו בקצרה ועודדו להמשיך לצעד הבא, בלי לרמוז מהו. ${praiseText(p)}`,
   nudge_detour: (p) =>
-    `התלמיד/ה כתב/ה את הצעד ${p.studentStep}. הוא נכון מתמטית, אבל לא הפך את המשוואה לפשוטה יותר. אמרו שהצעד נכון, וכוונו לצעד שמפשט את המשוואה, בלי לכתוב אותו.`,
+    `התלמיד/ה כתב/ה את הצעד ${p.studentStep}. הוא נכון מתמטית, אבל לא הפך את המשוואה לפשוטה יותר. אמרו שהצעד נכון, וכוונו לצעד שמפשט את המשוואה, בלי לכתוב אותו. ${praiseText(p)}`,
   guide_invalid_step: (p) =>
     `התלמיד/ה כתב/ה את הצעד ${p.studentStep}, אבל הוא משנה את הפתרון של המשוואה ${p.currentEquation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, למשל להציב מספר כלשהו בשתי המשוואות ולהשוות.`,
   ask_rewrite: () =>
     `לא הצלחנו לקרוא את מה שהתלמיד/ה כתב/ה בשדה הצעד (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`,
   celebrate: (p) =>
-    `התלמיד/ה פתר/ה את המשוואה ${p.problem}. ברכו בחום ובקצרה, והציעו לבדוק את התשובה על ידי הצבה במשוואה המקורית.`,
+    `התלמיד/ה פתר/ה את המשוואה ${p.problem}. ברכו בחום ובקצרה, והציעו לבדוק את התשובה על ידי הצבה במשוואה המקורית. ${praiseText(p)}`,
   explain: (p) =>
     `התלמיד/ה שאל/ה שאלה (ההודעה האחרונה בשיחה). ענו בפשטות על המושג. אם צריך דוגמה, השתמשו רק בדוגמה הזאת: ${p.explanationExample}. אל תמציאו משוואה אחרת, ואל תדגימו על המשוואה של התלמיד/ה. סיימו בהזמנה לנסות את הצעד הבא.`,
   hint: () => "ההודעה האחרונה של התלמיד/ה מראה שנתקע/ה. תנו רמז.",
