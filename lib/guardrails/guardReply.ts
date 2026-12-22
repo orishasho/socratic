@@ -1,6 +1,7 @@
 import { formatNumber } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
 import { detectInstructionEcho } from "./detectInstructionEcho";
+import { toPlainText } from "./plainText";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
 
 export const MAX_REPAIRS = 2;
@@ -67,16 +68,16 @@ export async function guardReply(options: {
   const events: GuardEvent[] = [];
   // Kept apart from events: events go to the Student's browser, rejected drafts must not.
   const rejectedDrafts: string[] = [];
-  let reply = options.draft;
+  let reply = toPlainText(options.draft);
   for (let attempt = 0; ; attempt++) {
     if (detectInstructionEcho(reply)) {
       rejectedDrafts.push(reply);
       events.push({ type: "instruction_echo", attempt });
       if (attempt === MAX_REPAIRS) break;
       events.push({ type: "repair", attempt: attempt + 1 });
-      reply = await options.regenerate(
+      reply = toPlainText(await options.regenerate(
         "התגובה הקודמת חזרה על ההוראות במקום לפנות לתלמיד/ה. כתבו רק את מה שהתלמיד/ה צריך/ה לקרוא, בפנייה ישירה.",
-      );
+      ));
       continue;
     }
     const result = await check(options.model, reply, options.context);
@@ -85,11 +86,11 @@ export async function guardReply(options: {
     events.push({ type: "leak_detected", layer: result.layer, attempt, detail: result.detail });
     if (attempt === MAX_REPAIRS) break;
     events.push({ type: "repair", attempt: attempt + 1 });
-    reply = await options.regenerate(
+    reply = toPlainText(await options.regenerate(
       result.layer === "deterministic"
         ? `התגובה הקודמת חשפה את "${result.detail}", שהתלמיד/ה עוד לא הגיע/ה אליו. כתבו תגובה חדשה בלי זה ובלי שום רמז לערך של x.`
         : "התגובה הקודמת חשפה את הפתרון במילים. כתבו תגובה חדשה בלי שום רמז לערך של x.",
-    );
+    ));
   }
   events.push({ type: "safe_reply" });
   return { reply: solutionReached(options.context) ? SOLVED_SAFE_REPLY : SAFE_REPLY, events, rejectedDrafts };

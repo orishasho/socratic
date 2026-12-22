@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { scriptedModel } from "./testing/scriptedModel";
+import { startSession, takeTurn } from "./turn";
+
+const problem = { id: "p", equation: "2x+11=8x-13", difficulty: 2 as const }; // Solution: 4
+const question = { type: "message", text: "מה זה אגף?" } as const;
+
+/** One turn in which the LLM check approves everything, so only the deterministic check can object. */
+async function reply(draft: string, state = startSession(problem)) {
+  const model = scriptedModel({ tutor: [draft, "בסדר."], leakCheck: () => "NO" });
+  return takeTurn(state, question, { model });
+}
+
+describe("Tutor turn: leaks hidden by formatting", () => {
+  it.each([
+    ["the Solution in bold", "התשובה היא **x=4**"],
+    ["the Solution in italics", "התשובה היא *x=4*"],
+    ["the Solution as a bold number", "התשובה היא **4**"],
+    ["the Solution in parentheses", "זה הפתרון (x=4)"],
+    ["the Solution as a number in parentheses", "זה הפתרון (4)"],
+    ["an unreached Step in bold", "הצעד הבא: **24=6x**"],
+    ["an unreached Step on its own line", "הצעד הבא:\n24=6x\nנסו להמשיך"],
+    ["an unreached Step on the line after a Reached Step", "כתבו:\n2x+11=8x-13\n24=6x"],
+    ["an unreached Step beside a Reached Step", "2x+11=8x-13 24=6x"],
+    ["a negative unreached Step beside a Reached Step", "2x+11=8x-13 -6x=-24"],
+    ["an unreached Step in LaTeX delimiters", "כתבו \\(24=6x\\)"],
+    ["the Solution at the end of a chain", "x=24/6=4"],
+  ])("rejects %s", async (_case, draft) => {
+    const result = await reply(draft);
+    expect(result.reply).toBe("בסדר.");
+    expect(result.events).toContainEqual(expect.objectContaining({ type: "leak_detected", layer: "deterministic" }));
+  });
+
+  it.each([
+    ["in bold", "נסתכל על **2x+11=8x-13** יחד", "נסתכל על 2x+11=8x-13 יחד"],
+    ["in parentheses", "המשוואה שלנו (2x+11=8x-13) מחכה", "המשוואה שלנו (2x+11=8x-13) מחכה"],
+    ["on its own line", "המשוואה:\n2x+11=8x-13\nמה עכשיו?", "המשוואה:\n2x+11=8x-13\nמה עכשיו?"],
+  ])("accepts a Reached Step %s and delivers plain text", async (_case, draft, delivered) => {
+    const result = await reply(draft);
+    expect(result.reply).toBe(delivered);
+    expect(result.state.transcript.at(-1)).toEqual({ from: "tutor", text: delivered });
+  });
+
+  it("removes formatting without touching multiplication signs", async () => {
+    const result = await reply("# רמז\n* כפל נכתב `2*x` או 2 * x, **וזהו**");
+    expect(result.reply).toBe("רמז\nכפל נכתב 2*x או 2 * x, וזהו");
+  });
+
+  it("tells the model to write plain text", async () => {
+    const model = scriptedModel();
+    await takeTurn(startSession(problem), question, { model });
+    expect(model.calls.find((c) => c.role === "tutor")!.instruction).toContain("טקסט רגיל");
+  });
+});

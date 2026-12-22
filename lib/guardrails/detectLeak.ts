@@ -1,4 +1,5 @@
 import { coefficientsOf, isolatedValue, nearlyEqual, parseEquation, solutionOf } from "@/lib/domain/equation";
+import { toPlainText } from "./plainText";
 
 export type LeakContext = {
   solution: number;
@@ -10,7 +11,8 @@ export type LeakContext = {
 
 export type LeakResult = { leaked: false } | { leaked: true; detail: string };
 
-const MATH_RUN = /[0-9xX+\-\u2212\u2013*/×·÷().=\s]+/g;
+/** Math characters on one line: equations on adjacent lines are separate. */
+const MATH_RUN = /[0-9xX+\-\u2212\u2013*/×·÷().= \t\u00a0]+/g;
 const HEBREW_LETTER = /[\u0590-\u05FF]/;
 
 /**
@@ -24,17 +26,35 @@ function cleanRun(run: string, precedingChar: string): string {
   return text.replace(/[\s.]+$/, "");
 }
 
-/** Every parsable equation written in a piece of Tutor text, canonicalised. */
+/** Removes parentheses around a whole run, such as "(x=4)" or an unbalanced "(x=4". */
+function unwrap(run: string): string {
+  let text = run.trim();
+  const count = (part: string, c: string) => part.split(c).length - 1;
+  const leftSide = () => text.split("=")[0];
+  while (text.startsWith("(") && count(leftSide(), "(") > count(leftSide(), ")")) text = text.slice(1).trimStart();
+  while (text.endsWith(")") && count(text, ")") > count(text, "(")) text = text.slice(0, -1).trimEnd();
+  return text;
+}
+
+/** Every stretch of math in a text, one per equation or expression, without punctuation or formatting. */
+function mathRuns(text: string): string[] {
+  const plain = toPlainText(text);
+  return [...plain.matchAll(MATH_RUN)].flatMap((match) => {
+    const preceding = plain[match.index - 1] ?? "";
+    if (match[0].includes("=") && /[a-z]/i.test(preceding)) return []; // the tail of an equation in another letter, e.g. "z+7=12"
+    const run = cleanRun(match[0], preceding);
+    // Two "=" can mean two equations side by side: "2x=6 x=3".
+    const runs = run.split("=").length > 2 ? run.split(/(?<=[0-9xX)])\s+(?=[-\u2212]?[0-9xX(])/) : [run];
+    return runs.map(unwrap);
+  });
+}
+
+/** Every parsable equation written in a piece of text, canonicalised. A chain (a=b=c) gives one equation per pair. */
 export function extractEquations(text: string): string[] {
-  const found: string[] = [];
-  for (const match of text.matchAll(MATH_RUN)) {
-    if (!match[0].includes("=")) continue;
-    if (/[a-z]/i.test(text[match.index - 1] ?? "")) continue; // the tail of an equation in another letter, e.g. "z+7=12"
-    const cleaned = cleanRun(match[0], text[match.index - 1] ?? "");
-    const equation = parseEquation(cleaned);
-    if (equation) found.push(equation);
-  }
-  return found;
+  return mathRuns(text).flatMap((run) => {
+    const sides = run.split("=");
+    return sides.slice(1).flatMap((side, i) => parseEquation(`${sides[i]}=${side}`) ?? []);
+  });
 }
 
 /** Every number written in the text, honouring Hebrew prefix hyphens ("ה-12" is 12). */
@@ -55,15 +75,14 @@ function extractNumbers(text: string): number[] {
  */
 function extractStatedValues(text: string): number[] {
   const values: number[] = [];
-  for (const match of text.matchAll(MATH_RUN)) {
-    const run = cleanRun(match[0], text[match.index - 1] ?? "").replace(/[\u2212\u2013]/g, "-");
+  for (const run of mathRuns(text).map((r) => r.replace(/[\u2212\u2013]/g, "-"))) {
     // Equations in x are compared as equations by detectLeak; terms of an expression aren't stated values.
     const isEquationInX = /x/i.test(run) && parseEquation(run) !== null;
     const isExpression = !run.includes("=") && /[+*/×·÷]|\s-\s/.test(run);
     const parts = isEquationInX || isExpression ? [] : run.split(run.includes("=") ? "=" : /\s+/);
     for (const part of parts) {
       // In right-to-left text a minus is often typed after the number ("40-").
-      const number = part.trim().match(/^(-?)(\d+(?:\.\d+)?)(-?)$/);
+      const number = part.trim().match(/^\(?(-?)(\d+(?:\.\d+)?)(-?)\)?$/);
       if (number) values.push(Number(number[2]) * (number[1] || number[3] ? -1 : 1));
     }
   }
