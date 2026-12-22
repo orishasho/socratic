@@ -65,4 +65,16 @@ describe("Tutor turn: Worked Example at level 3", () => {
     expect(detour.replyKind).toBe("nudge_detour");
     expect(detour.events).toContainEqual({ type: "incomplete_example", attempt: 0 });
   });
+
+  it("writes whole numbers in an example with sixths", async () => {
+    // The example for this Problem is x/6-10=x-25.
+    let state = startSession({ id: "p", equation: "x/3-8=x-24", difficulty: 3 });
+    const model = scriptedModel({ classifier: () => "stuck", tutor: () => "מה המטרה?" });
+    let result;
+    for (let i = 0; i < 4; i++) {
+      result = await takeTurn(state, stuck, { model });
+      state = result.state;
+    }
+    expect(result!.reply).toContain("במשוואה x/6-10=x-25 הצעד הבא הוא x-60=6x-150.");
+  });
 });

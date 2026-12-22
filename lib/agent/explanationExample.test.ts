@@ -49,6 +49,14 @@ describe("Tutor turn: the example in an explanation", () => {
     }
   });
 
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])("still rejects the bare Solution %i next to the example", async (x) => {
+    for (const equation of [`5x+9=${5 * x + 9}`, `8x+9=6x+${2 * x + 9}`, `4(x+6)=${4 * x + 24}`, `x/2+20=x+${20 - x / 2}`]) {
+      if (equation.match(/\d+/g)!.includes(String(x))) continue; // the Student can already see this number
+      const { result } = await ask({ id: "p", equation, difficulty: 2 }, [`התשובה היא ${x}`, "בסדר."]);
+      expect(result.reply, equation).toBe("בסדר.");
+    }
+  });
+
   it("shows the technique the Student needs now", async () => {
     expect((await ask({ id: "p", equation: "3(x-2)=x+4", difficulty: 3 })).example).toContain("(");
     expect((await ask({ id: "p", equation: "x/2+4=x-1", difficulty: 3 })).example).toContain("/");

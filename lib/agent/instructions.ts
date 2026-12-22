@@ -81,7 +81,7 @@ const INVITE_STEP = `הזמינו לכתוב אותה בשדה "הצעד הבא 
 /** Keeps praise true: the model may only describe the change code recognized. */
 function praiseText({ stepDescription }: ReplyPlan): string {
   return stepDescription
-    ? `מה שנעשה בצעד: ${stepDescription}. אם מתארים את הצעד, תארו רק את זה.`
+    ? `לידיעה, הפעולה היחידה שנעשתה בצעד הזה: ${stepDescription}.`
     : "שבחו בקצרה, בלי לתאר מה נעשה בצעד.";
 }
 

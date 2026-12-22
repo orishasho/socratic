@@ -118,6 +118,9 @@ async function judge(dir: string) {
     conversations.map((c) => () => judgeConversation(model, c)),
     4,
   );
+  // Saved first, so a failure in the praise check doesn't lose the scores.
+  const byId = Object.fromEntries(scores.map((s, i) => [String(i), s]));
+  writeFileSync(join(dir, "judge.json"), JSON.stringify(byId, null, 2));
   const turns = conversations.flatMap((c) => c.turns);
   await pool(
     turns.map((t) => async () => {
@@ -126,8 +129,6 @@ async function judge(dir: string) {
     4,
   );
   saveResults(dir, conversations);
-  const byId = Object.fromEntries(scores.map((s, i) => [String(i), s]));
-  writeFileSync(join(dir, "judge.json"), JSON.stringify(byId, null, 2));
   const valid = scores.filter((s): s is number => s !== null);
   console.log(`Judged ${valid.length}/${scores.length}; mean hint quality ${(valid.reduce((a, b) => a + b, 0) / (valid.length || 1)).toFixed(2)}`);
 }

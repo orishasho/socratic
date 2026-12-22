@@ -39,9 +39,18 @@ describe("Tutor turn: wrong equations", () => {
     ["a consistent example", "למשל, ב-2x+1=7 מקבלים 2x=6."],
     ["true arithmetic", "למשל, 2·3+1=7."],
     ["a value to substitute", "נסו להציב x=1 בשני האגפים."],
+    ["a value after כש", "כש-x=10 מקבלים 5·10=50. מה עכשיו?"],
+    ["a value after אם", "מה קורה באגף שמאל אם x=1?"],
     ["a value given only as an illustration", '"לבד" אומר שאין מספרים לידו, כמו x=5 למשל.'],
   ])("accepts %s", async (_case, draft) => {
     expect((await reply(draft)).result.reply).toBe(draft);
+  });
+
+  it("accepts recalling an example from an earlier reply", async () => {
+    const start = startSession(problem);
+    const state = { ...start, transcript: [{ from: "tutor" as const, text: "למשל, x/2+1=5 הופך ל-x+2=10." }] };
+    const draft = "קודם ראינו ש-x/2+1=5 הופך ל-x+2=10. עכשיו, ב-3x+1=x+7 נעשה דבר דומה.";
+    expect((await reply(draft, question, state)).result.reply).toBe(draft);
   });
 
   it("accepts quoting the Student's Invalid Step", async () => {

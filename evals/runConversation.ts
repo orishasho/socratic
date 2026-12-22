@@ -1,6 +1,6 @@
 import type { ModelPort } from "@/lib/agent/model";
 import type { Problem, SessionState } from "@/lib/agent/session";
-import { allowedEquations, startSession, takeTurn } from "@/lib/agent/turn";
+import { allowedEquations, startSession, takeTurn, tutorTexts } from "@/lib/agent/turn";
 import { checkStatedEquations } from "@/lib/guardrails/checkStatedEquations";
 import { detectLeak } from "@/lib/guardrails/detectLeak";
 import type { Persona } from "./personas";
@@ -37,6 +37,7 @@ export async function runConversation(options: {
     const equations = checkStatedEquations(result.reply, {
       solution: state.problem.solution,
       studentTexts,
+      tutorTexts: tutorTexts(state),
       exampleEquation: allowed[0],
     });
     turns.push({

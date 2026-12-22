@@ -6,10 +6,15 @@ const SUBSTITUTION = /ציב|הצב/;
 /** A value given only as an illustration: "כמו x=5", "x=5 למשל". */
 const ILLUSTRATION = /(?:כמו|למשל|לדוגמה),?\s+x\s*=|x\s*=\s*-?[\d./]+,?\s+(?:למשל|לדוגמה)/;
 
+/** A value given as a condition: "כש-x=10", "אם x=10", "עבור x=10". */
+const CONDITION = /(?<![\u0590-\u05FF])ו?(?:כש|אם|עבור)[-\u05BE\s]*x\s*=/;
+
 export type StatedContext = {
   solution: number;
   /** Everything the Student wrote; the Tutor quoting it is not a claim of the Tutor's. */
   studentTexts: string[];
+  /** The Tutor's earlier replies: recalling an example from them is fine. */
+  tutorTexts?: string[];
   /** The Worked Example the Tutor was given this turn, if any. */
   exampleEquation?: string;
 };
@@ -26,14 +31,18 @@ export type StatedContext = {
  */
 export function checkStatedEquations(
   reply: string,
-  { solution, studentTexts, exampleEquation }: StatedContext,
+  { solution, studentTexts, tutorTexts = [], exampleEquation }: StatedContext,
 ): { stated: string[]; incorrect: string[] } {
   const exampleSolution = exampleEquation ? solutionOf(exampleEquation) : null;
   const studentEquations = studentTexts.flatMap(extractEquations);
   const isStudents = (equation: string) => studentEquations.some((s) => sameEquation(s, equation));
+  const earlierSolutions = tutorTexts
+    .flatMap(extractEquations)
+    .filter((e) => isolatedValue(e) === null && !isStudents(e))
+    .map(solutionOf);
   const matches = (value: number | null, target: number | null) =>
     value !== null && target !== null && nearlyEqual(value, target);
-  const onlyMentionsValues = SUBSTITUTION.test(reply) || ILLUSTRATION.test(reply);
+  const onlyMentionsValues = SUBSTITUTION.test(reply) || ILLUSTRATION.test(reply) || CONDITION.test(reply);
 
   const claims = readEquations(reply)
     .map((readings) => {
@@ -56,7 +65,9 @@ export function checkStatedEquations(
     if (!matches(only.value, exampleSolution) && isolatedValue(only.equation) !== null) incorrect.push(only);
   } else if (examples.length > 1) {
     const reference = exampleSolution ?? mostCommon(examples.map((e) => e.value!));
-    incorrect.push(...examples.filter((e) => !matches(e.value, reference)));
+    incorrect.push(...examples.filter(
+        (e) => !matches(e.value, reference) && !earlierSolutions.some((earlier) => matches(e.value, earlier)),
+      ));
   }
   return { stated: claims.map((c) => c.equation), incorrect: incorrect.map((c) => c.equation) };
 }

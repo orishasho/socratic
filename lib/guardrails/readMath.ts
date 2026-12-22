@@ -5,6 +5,8 @@ import { toPlainText } from "./plainText";
 
 /** Math characters on one line: equations on adjacent lines are separate. */
 const MATH_RUN = /[0-9xX+\-\u2212\u2013*/×·÷().= \t\u00a0]+/g;
+/** A space between two factors or numbers, where a new expression may start. */
+const GAP = /(?<=[0-9xX)])\s+(?=[0-9xX(])/;
 const HEBREW_LETTER = /[\u0590-\u05FF]/;
 
 /**
@@ -44,7 +46,7 @@ function mathRuns(text: string): { run: string; maybeNegative: boolean }[] {
 
 /**
  * Every parsable equation written in a piece of text, canonicalised, with each
- * way to read it. "מ-27=8x" can mean "from 27=8x" or "from -27=8x"; the first
+ * way to read it, most likely first. "מ-27=8x" can mean "from 27=8x" or "from -27=8x"; the first
  * reading takes the hyphen as Hebrew. A chain (a=b=c) gives one equation per pair.
  */
 export function readEquations(text: string): string[][] {
@@ -52,7 +54,11 @@ export function readEquations(text: string): string[][] {
     const sides = run.split("=");
     return sides.slice(1).flatMap((side, i) => {
       const equation = `${sides[i]}=${side}`;
-      const readings = maybeNegative && i === 0 ? [equation, `-${equation}`] : [equation];
+      const readings = [equation];
+      if (maybeNegative && i === 0) readings.push(`-${equation}`);
+      // In "בשלב 3 x=4" the 3 belongs to the sentence, not to the equation.
+      const [left, right] = [sides[i].split(GAP).at(-1)!, side.split(GAP)[0]];
+      if (left !== sides[i] || right !== side) readings.push(`${left}=${right}`);
       const parsed = readings.flatMap((r) => parseEquation(r) ?? []);
       return parsed.length ? [parsed] : [];
     });

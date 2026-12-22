@@ -5,7 +5,10 @@
  */
 export function toPlainText(text: string): string {
   return text
-    .replace(/\*{2,}|__|`|\\[()[\]]/g, "")
+    .replace(/\*{2,}|`|\\[()[\]]/g, "")
+    // Only pairs around text: a run of underscores alone is a blank to fill in.
+    .replace(/(?<!_)__([^\s_](?:[^_\n]*[^\s_])?)__(?!_)/g, "$1")
+    .replace(/(?<=^|[\s(])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,:;!?)])/gm, "$1")
     .replace(/^[ \t]*#+[ \t]+/gm, "")
     .replace(/\*[ \t]?/g, (mark, index: number, whole: string) => {
       const before = whole.slice(0, index).match(/(\S)[ \t]*$/)?.[1] ?? "";

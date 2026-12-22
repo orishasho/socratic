@@ -76,7 +76,7 @@ async function reject(model: ModelPort, text: string, context: GuardContext): Pr
   if (leak.leaked) {
     return {
       event: (attempt) => ({ type: "leak_detected", layer: "deterministic", attempt, detail: leak.detail }),
-      feedback: `התגובה הקודמת חשפה את "${leak.detail}", שהתלמיד/ה עוד לא הגיע/ה אליו. כתבו תגובה חדשה בלי זה ובלי שום רמז לערך של x.`,
+      feedback: `התגובה הקודמת חשפה את "${leak.detail}", שהתלמיד/ה עוד לא הגיע/ה אליו. כתבו תגובה חדשה בלי זה ובלי שום רמז לערך של x. אל תצטטו את זה גם אם התלמיד/ה כתב/ה אותו בעצמו/ה: אפשר לומר "המספר שהצעתם".`,
     };
   }
   const [wrong] = checkStatedEquations(text, context).incorrect;

@@ -49,10 +49,15 @@ export function linearOf(expression: string): Linear | null {
     if (![f0, f1, f2].every(Number.isFinite)) return null;
     const a = f1 - f0;
     if (!nearlyEqual(f2 - f1, a)) return null;
-    return { a: round(a), b: round(f0) };
+    return { a: trimNoise(a), b: trimNoise(f0) };
   } catch {
     return null;
   }
+}
+
+/** Drops floating-point noise but keeps enough digits for 1/6 to become exactly 1 again when multiplied by 6. */
+function trimNoise(n: number): number {
+  return Math.round(n * 1e13) / 1e13;
 }
 
 function round(n: number): number {

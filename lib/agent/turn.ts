@@ -73,6 +73,7 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       exampleEquation: allowedEquations(decision.events)[0],
       mustShow: decision.plan.exampleShown ? undefined : example,
       studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
+      tutorTexts: tutorTexts(withInput),
     },
   });
 
@@ -83,6 +84,10 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
     events: [...decision.state.events, ...events],
   };
   return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events, rejectedDrafts: guarded.rejectedDrafts };
+}
+
+export function tutorTexts(state: SessionState): string[] {
+  return state.transcript.flatMap((e) => (e.from === "tutor" ? [e.text] : []));
 }
 
 /** Equations a reply may state although the Student hasn't reached them: this turn's Worked Example. */

@@ -83,7 +83,7 @@ const EXPLANATION_EXAMPLES = {
   clear_fractions: ["x/2+1=4", "x/3+2=7", "x/4-1=2"],
   expand_brackets: ["2(x+1)=8", "3(x+2)=21", "5(x-1)=30"],
   x_on_both_sides: ["3x+1=x+7", "4x+2=x+17", "5x-3=3x+11"],
-  x_on_one_side: ["2x+1=7", "3x+2=17", "4x-3=25"],
+  x_on_one_side: ["2x+1=7", "3x+2=17", "4x-3=25", "5x+1=36"],
 };
 
 /** The equation and every canonical Step to its Solution. */

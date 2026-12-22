@@ -72,10 +72,14 @@ function movedTerms(before: string, after: string): StepChange | null {
     { isX: false, linear: { a: 0, b: taken.b } },
   ].filter(({ linear }) => !sameLinear(linear, { a: 0, b: 0 }));
   const [left, right] = sidesOf(before);
+  const [leftAfter, rightAfter] = sidesOf(after);
   const moves = parts.flatMap(({ isX, linear }): MovedTerm[] => {
-    const find = (side: string) => termsOf(side).find((term) => sameLinear(linearOf(term)!, linear));
-    const inLeft = find(left);
-    const inRight = find(right);
+    const matching = (side: string) => termsOf(side).filter((term) => sameLinear(linearOf(term)!, linear));
+    // A term that is still written there was subtracted on both sides, not moved.
+    const goneFrom = (side: string, sideAfter: string): string | undefined =>
+      matching(sideAfter).length < matching(side).length ? matching(side)[0] : undefined;
+    const inLeft = goneFrom(left, leftAfter);
+    const inRight = goneFrom(right, rightAfter);
     if (inLeft !== undefined && inRight !== undefined) return []; // cancelled on both sides, not moved
     if (inLeft !== undefined) return [{ term: inLeft, isX, from: "left" }];
     return inRight === undefined ? [] : [{ term: inRight, isX, from: "right" }];

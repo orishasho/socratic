@@ -15,6 +15,7 @@ describe("Tutor turn: leaks hidden by formatting", () => {
   it.each([
     ["the Solution in bold", "התשובה היא **x=4**"],
     ["the Solution in italics", "התשובה היא *x=4*"],
+    ["the Solution in italics after a number", "בשלב 3 *x=4*"],
     ["the Solution as a bold number", "התשובה היא **4**"],
     ["the Solution in parentheses", "זה הפתרון (x=4)"],
     ["the Solution as a number in parentheses", "זה הפתרון (4)"],
@@ -44,6 +45,11 @@ describe("Tutor turn: leaks hidden by formatting", () => {
   it("removes formatting without touching multiplication signs", async () => {
     const result = await reply("# רמז\n* כפל נכתב `2*x` או 2 * x, **וזהו**");
     expect(result.reply).toBe("רמז\nכפל נכתב 2*x או 2 * x, וזהו");
+  });
+
+  it("keeps a blank for the Student to fill in", async () => {
+    const result = await reply("השלימו: 6x = ____, __וזהו__");
+    expect(result.reply).toBe("השלימו: 6x = ____, וזהו");
   });
 
   it("tells the model to write plain text", async () => {

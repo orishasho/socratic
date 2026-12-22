@@ -33,6 +33,7 @@ describe("Tutor turn: describing the Student's Valid Step", () => {
     ["division by the coefficient", "-4x=160", "x=-40", "שני האגפים חולקו במקדם של x, שהוא -4"],
     ["expanded brackets", "3(x-2)=x+4", "3x-6=x+4", "נפתחו סוגריים"],
     ["cleared fractions", "x/5-5=x+27", "x-25=5x+135", "שני האגפים הוכפלו ב-5 כדי להיפטר מהשברים"],
+    ["cleared thirds", "x/3+1=x+7", "x+3=3x+21", "שני האגפים הוכפלו ב-3 כדי להיפטר מהשברים"],
     ["a common factor taken out", "6x=16-10", "3x=8-5", "שני האגפים חולקו באותו מספר"],
   ])("recognizes %s", async (_case, before, after, description) => {
     const result = await submit(before, after);
@@ -52,6 +53,7 @@ describe("Tutor turn: describing the Student's Valid Step", () => {
 
   it.each([
     ["several changes at once", "2(x+3)=4x-6", "x=2x-6"],
+    ["the same subtraction written on both sides", "2x+3=7", "2x+3-3=7-3"],
     ["swapped sides", "-4x=160", "160=-4x"],
     ["the same term taken off both sides", "x+5=3x+5-8", "x=3x-8"],
   ])("asks for short praise without details for %s", async (_case, before, after) => {
