@@ -4,7 +4,7 @@ import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
 import { guardReply } from "@/lib/guardrails/guardReply";
-import { extractEquations, sameEquation } from "@/lib/guardrails/readMath";
+import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
 import { classifyMessage } from "./classifyMessage";
 import { climb, RESET } from "./hintLadder";
 import { tutorInstruction, type ReplyKind, type ReplyPlan } from "./instructions";
@@ -70,6 +70,7 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       reachedSteps: decision.state.reachedSteps,
       allowedEquations: example ? [example.equation, example.nextStep] : [],
       exampleEquation: example?.equation,
+      mustShow: decision.plan.exampleShown ? undefined : example,
       studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
     },
   });
@@ -201,7 +202,11 @@ function onStuckSignal(
   const hint = { level, technique, ...(example ? { example } : {}) };
   return {
     state: { ...state, ...ladder },
-    plan: { ...basePlan(state, kind, studentStep), hint },
+    plan: {
+      ...basePlan(state, kind, studentStep),
+      hint,
+      exampleShown: example && state.transcript.some((e) => e.from === "tutor" && showsExample(e.text, example)),
+    },
     events: [...signalled, { type: "hint", ...hint }],
   };
 }

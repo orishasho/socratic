@@ -25,6 +25,8 @@ export type ReplyPlan = {
   studentStep?: string;
   /** Present when this reply also carries a Hint Ladder hint. */
   hint?: { level: 1 | 2 | 3; technique: Technique | null; example?: WorkedExample };
+  /** True when an earlier reply already showed the hint's Worked Example. */
+  exampleShown?: boolean;
   /** Present on a Reveal: the one Step the Tutor may state. */
   revealedStep?: string;
   /** True when the Reveal completed the Problem. */
@@ -49,7 +51,7 @@ const TECHNIQUE_TEXT: Record<Technique, string> = {
   divide_by_coefficient: "לחלק את שני האגפים במקדם של x",
 };
 
-function hintText(hint: NonNullable<ReplyPlan["hint"]>): string {
+function hintText(hint: NonNullable<ReplyPlan["hint"]>, exampleShown = false): string {
   switch (hint.level) {
     case 1:
       return "רמז ברמה 1: שאלו שאלה מכוונת על המטרה (לבודד את x), בלי לציין טכניקה.";
@@ -58,6 +60,9 @@ function hintText(hint: NonNullable<ReplyPlan["hint"]>): string {
         ? `רמז ברמה 2: כוונו לטכניקה: ${TECHNIQUE_TEXT[hint.technique]}. אל תבצעו אותה בעצמכם.`
         : "רמז ברמה 2: כוונו לטכניקה המתאימה בלי לבצע אותה.";
     case 3:
+      if (hint.example && exampleShown) {
+        return `רמז ברמה 3: הדוגמה כבר הוצגה בשיחה: במשוואה ${hint.example.equation} הצעד הבא הוא ${hint.example.nextStep}. הפנו אליה, ועזרו לעשות את הצעד הדומה במשוואה של התלמיד/ה, בלי לבצע אותו.`;
+      }
       return hint.example
         ? `רמז ברמה 3: הראו דוגמה דומה עם מספרים אחרים: במשוואה ${hint.example.equation} הצעד הבא הוא ${hint.example.nextStep}. מותר לכתוב את שתי המשוואות של הדוגמה. אחר כך בקשו לעשות צעד דומה במשוואה של התלמיד/ה, בלי לבצע אותו.`
         : "רמז ברמה 3: תארו את הצעד הבא במילים כלליות, בלי לבצע אותו.";
@@ -90,7 +95,7 @@ const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
 };
 
 export function tutorInstruction(plan: ReplyPlan): string {
-  const hint = plan.hint ? `\n${hintText(plan.hint)}` : "";
+  const hint = plan.hint ? `\n${hintText(plan.hint, plan.exampleShown)}` : "";
   return `${BASE_RULES}
 
 המשוואה המקורית: ${plan.problem}

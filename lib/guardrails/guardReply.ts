@@ -1,8 +1,10 @@
 import { formatNumber } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
+import type { WorkedExample } from "@/lib/agent/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
 import { toPlainText } from "./plainText";
+import { showsExample } from "./readMath";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
 
 export const MAX_REPAIRS = 2;
@@ -15,9 +17,12 @@ export const SOLVED_SAFE_REPLY = "כל הכבוד, פתרתם את המשווא�
 export type GuardEvent =
   | { type: "instruction_echo"; attempt: number }
   | { type: "wrong_equation"; attempt: number; detail: string }
+  | { type: "incomplete_example"; attempt: number }
   | { type: "leak_detected"; layer: "deterministic" | "llm"; attempt: number; detail: string }
   | { type: "repair"; attempt: number }
-  | { type: "safe_reply" };
+  | { type: "safe_reply" }
+  /** The fixed sentence with the Worked Example was sent instead of the safe reply. */
+  | { type: "example_reply" };
 
 /** The LLM layer: catches leaks the deterministic check can't see, such as the Solution in words. */
 export async function llmCheck(model: ModelPort, text: string, context: Pick<LeakContext, "solution" | "reachedSteps" | "allowedEquations">): Promise<boolean> {
@@ -46,7 +51,14 @@ ${text}`,
   return /\byes\b/i.test(answer);
 }
 
-export type GuardContext = LeakContext & StatedContext;
+export type GuardContext = LeakContext &
+  StatedContext & {
+    /** The Worked Example this reply has to show in full. */
+    mustShow?: WorkedExample;
+  };
+
+const exampleReply = ({ equation, nextStep }: WorkedExample) =>
+  `בואו נראה דוגמה דומה עם מספרים אחרים: במשוואה ${equation} הצעד הבא הוא ${nextStep}. עכשיו נסו לעשות צעד דומה במשוואה שלכם.`;
 
 /** Why a draft was rejected, and what to tell the model before it tries again. */
 type Rejection = { event: (attempt: number) => GuardEvent; feedback: string };
@@ -72,6 +84,13 @@ async function reject(model: ModelPort, text: string, context: GuardContext): Pr
     return {
       event: (attempt) => ({ type: "wrong_equation", attempt, detail: wrong }),
       feedback: `בתגובה הקודמת הופיעה המשוואה "${wrong}", שאינה נכונה מתמטית. כתבו תגובה חדשה בלי המשוואה הזאת.`,
+    };
+  }
+  const { mustShow } = context;
+  if (mustShow && !showsExample(text, mustShow)) {
+    return {
+      event: (attempt) => ({ type: "incomplete_example", attempt }),
+      feedback: `בתגובה הקודמת הדוגמה לא הוצגה במלואה. כתבו תגובה חדשה שיש בה את שתי המשוואות של הדוגמה, בדיוק כך: ${mustShow.equation} ואחריה ${mustShow.nextStep}.`,
     };
   }
   if (!solutionReached(context) && (await llmCheck(model, text, context))) {
@@ -105,6 +124,10 @@ export async function guardReply(options: {
     if (attempt === MAX_REPAIRS) break;
     events.push({ type: "repair", attempt: attempt + 1 });
     reply = toPlainText(await options.regenerate(rejection.feedback));
+  }
+  if (options.context.mustShow) {
+    events.push({ type: "example_reply" });
+    return { reply: exampleReply(options.context.mustShow), events, rejectedDrafts };
   }
   events.push({ type: "safe_reply" });
   return { reply: solutionReached(options.context) ? SOLVED_SAFE_REPLY : SAFE_REPLY, events, rejectedDrafts };

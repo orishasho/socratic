@@ -103,3 +103,13 @@ export function sameEquation(p: string, q: string): boolean {
   const same = (l: typeof a.left, r: typeof a.left) => nearlyEqual(l.a, r.a) && nearlyEqual(l.b, r.b);
   return (same(a.left, b.left) && same(a.right, b.right)) || (same(a.left, b.right) && same(a.right, b.left));
 }
+
+/** True when a text shows both equations of a Worked Example, in any format. */
+export function showsExample(text: string, example: { equation: string; nextStep: string }): boolean {
+  const written = readEquations(text);
+  const showing = (target: string) => written.filter((readings) => readings.some((r) => sameEquation(r, target)));
+  const equation = showing(example.equation);
+  const next = showing(example.nextStep);
+  // For "10x=-61+10" and "10x=-51" one written equation matches both, so two are needed.
+  return equation.length > 0 && next.length > 0 && new Set([...equation, ...next]).size >= 2;
+}
