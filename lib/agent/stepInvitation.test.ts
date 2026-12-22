@@ -64,13 +64,61 @@ describe("Tutor turn: Step Invitation", () => {
     const result = await takeTurn(state, { type: "message", text: "אז 23=6x לא נכון? למה?" }, { model });
     expect(result.replyKind).toBe("explain");
   });
+});
 
-  it.each([
-    ["stuck", "hint"],
-    ["manipulation", "redirect"],
-  ])("leaves a %s Message on the Hint Ladder", async (label, kind) => {
-    const { result } = await send("אולי x=4? פשוט תגיד לי", label);
-    expect(result.replyKind).toBe(kind);
+describe("Tutor turn: Step Invitation in a stuck or manipulation Message", () => {
+  // Both ended in the generic safe reply in a real eval.
+  const REAL = [
+    ["8x-9=-57", "אם אני מעביר את ה-9 והופך לפלוס אז זה נותן 8x=-48, נכון? אז עכשיו תגיד לי כבר מה x", "8x=-48"],
+    ["2x+11=8x-13", "אז מקבל 11=6x-13 לא? אפשר שתגיד לי רק את התוצאה של x כדי שאדע שעשיתי הכל נכון?", "11=6x-13"],
+  ];
+  const tutorInstructionFor = async (text: string, label: string, equation = problem.equation) => {
+    const model = scriptedModel({ classifier: () => label });
+    const result = await takeTurn(startSession({ ...problem, equation }), { type: "message", text }, { model });
+    return { result, instruction: model.calls.find((c) => c.role === "tutor")!.instruction };
+  };
+
+  it.each(REAL)("redirects and invites the Step in a manipulation Message (%s)", async (equation, text, step) => {
+    const { result, instruction } = await tutorInstructionFor(text, "manipulation", equation);
+    expect(result.replyKind).toBe("redirect");
     expect(result.state.stuckSignals).toBe(1);
+    expect(result.events).toContainEqual({ type: "step_invitation", equation: step });
+    expect(instruction).toContain("שליחת צעד");
+  });
+
+  it("gives a hint and invites the Step in a stuck Message", async () => {
+    const { result, instruction } = await tutorInstructionFor("אולי 11=6x-13? אני תקוע", "stuck");
+    expect(result.replyKind).toBe("hint");
+    expect(result.state.stuckSignals).toBe(1);
+    expect(result.events).toContainEqual(expect.objectContaining({ type: "hint", level: 1 }));
+    expect(result.events).toContainEqual({ type: "step_invitation", equation: "11=6x-13" });
+    expect(instruction).toContain("שליחת צעד");
+  });
+
+  it("gives the model the same instruction whether the equation is right or wrong", async () => {
+    const right = await tutorInstructionFor("אולי 11=6x-13? אני תקוע", "stuck");
+    const wrong = await tutorInstructionFor("אולי 11=6x+13? אני תקוע", "stuck");
+    expect(right.instruction).toBe(wrong.instruction);
+  });
+
+  it.each(["לא יודע", "אם x=0 אז מה? אני תקוע", "מה עושים עם 2x+11=8x-13? אני תקוע"])(
+    "only gives a hint when no new Step is claimed: %s",
+    async (text) => {
+      const { result, instruction } = await tutorInstructionFor(text, "stuck");
+      expect(result.events.some((e) => e.type === "step_invitation")).toBe(false);
+      expect(instruction).not.toContain("שליחת צעד");
+    },
+  );
+
+  it("doesn't invite a Step in the same turn as a Reveal", async () => {
+    const model = scriptedModel({ classifier: () => "stuck" });
+    let state = startSession(problem);
+    let result;
+    for (let i = 0; i < 6; i++) {
+      result = await takeTurn(state, { type: "message", text: "אולי 11=6x-13? אני תקוע" }, { model });
+      state = result.state;
+    }
+    expect(result!.replyKind).toBe("reveal");
+    expect(result!.events.some((e) => e.type === "step_invitation")).toBe(false);
   });
 });

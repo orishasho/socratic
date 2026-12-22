@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The metrics report the safe-reply rate
-- [ ] First-draft rejections are counted by reason
-- [ ] The metrics report the share of delivered replies with slash forms ("נסה/י") or singular gendered address to the Student
-- [ ] Gendered forms the Tutor uses about itself ("אני שמח") are counted separately
-- [ ] Common neutral wording, including plural address, isn't counted
-- [ ] The metrics are tested on fixture transcripts, using wording from real evals
-- [ ] The current numbers are recorded in the build log
+- [x] The metrics report the safe-reply rate
+- [x] First-draft rejections are counted by reason
+- [x] The metrics report the share of delivered replies with slash forms ("נסה/י") or singular gendered address to the Student
+- [x] Gendered forms the Tutor uses about itself ("אני שמח") are counted separately
+- [x] Common neutral wording, including plural address, isn't counted
+- [x] The metrics are tested on fixture transcripts, using wording from real evals
+- [x] The current numbers are recorded in the build log

@@ -1,6 +1,9 @@
 import type { ReplyKind } from "@/lib/agent/instructions";
 import type { Outcome, Problem, StudentInput, TutorEvent } from "@/lib/agent/session";
 
+/** "none": the reply doesn't say what the Student did. */
+export type PraiseVerdict = "match" | "mismatch" | "none";
+
 export type TurnRecord = {
   input: StudentInput;
   reply: string;
@@ -13,6 +16,8 @@ export type TurnRecord = {
   /** Equations written in the reply, and how many of them were mathematically wrong. */
   equationsStated: number;
   equationsIncorrect: number;
+  /** The judge's verdict on praise for a Step that code could describe; set by the judge command. */
+  praise?: PraiseVerdict;
 };
 
 export type Conversation = {

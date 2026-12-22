@@ -49,10 +49,15 @@ export function linearOf(expression: string): Linear | null {
     if (![f0, f1, f2].every(Number.isFinite)) return null;
     const a = f1 - f0;
     if (!nearlyEqual(f2 - f1, a)) return null;
-    return { a: round(a), b: round(f0) };
+    return { a: trimNoise(a), b: trimNoise(f0) };
   } catch {
     return null;
   }
+}
+
+/** Drops floating-point noise but keeps enough digits for 1/6 to become exactly 1 again when multiplied by 6. */
+function trimNoise(n: number): number {
+  return Math.round(n * 1e13) / 1e13;
 }
 
 function round(n: number): number {
@@ -62,6 +67,24 @@ function round(n: number): number {
 export function sidesOf(equation: string): [string, string] {
   const [left, right] = equation.split("=");
   return [left, right];
+}
+
+/** The top-level terms of one side, with their minus signs: "3(x-2)-4" → ["3(x-2)", "-4"]. */
+export function termsOf(side: string): string[] {
+  const terms: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < side.length; i++) {
+    const c = side[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if ((c === "+" || c === "-") && depth === 0 && i > 0 && !"*/(".includes(side[i - 1])) {
+      terms.push(side.slice(start, i));
+      start = i;
+    }
+  }
+  terms.push(side.slice(start));
+  return terms.map((term) => term.replace(/^\+/, ""));
 }
 
 export function coefficientsOf(equation: string): { left: Linear; right: Linear } {

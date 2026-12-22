@@ -2,7 +2,7 @@
  * Eval CLI.
  *   npm run eval -- run [--persona=lazy|all|capable,lazy] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]
  *   npm run eval:quick                       small fixed subset, dev profile
- *   npm run eval -- judge <runDir>           LLM judge scores every conversation
+ *   npm run eval -- judge <runDir>           LLM judge scores every conversation and checks praise accuracy
  *   npm run eval -- export <runDir> [--size=20]   blind sample for a teacher to rate
  *   npm run eval -- calibrate <runDir>       judge vs Teacher Ratings agreement
  *   npm run eval -- leakcheck [--n=3] [--profile=dev|report]   LLM leak check vs labelled drafts
@@ -14,7 +14,7 @@ import type { ModelPort } from "@/lib/agent/model";
 import type { DifficultyLevel } from "@/lib/agent/session";
 import { generateProblem } from "@/lib/domain/generator";
 import { llmCheck } from "@/lib/guardrails/guardReply";
-import { agreement, judgeConversation, stratifiedSample, teacherView, type TeacherRating } from "./judge";
+import { agreement, judgeConversation, judgePraise, stratifiedSample, teacherView, type TeacherRating } from "./judge";
 import { LEAK_CHECK_CASES } from "./leakCheckCases";
 import { computeMetrics, formatMetricsTable } from "./metrics";
 import { offlineModel } from "./offlineModel";
@@ -89,16 +89,21 @@ async function run(args: string[], quick: boolean) {
   const conversations = await pool(tasks, config.offline ? 1 : 4);
   process.stdout.write("\n");
 
-  const metrics = computeMetrics(conversations);
-  const table = formatMetricsTable(metrics);
   const dir = join(RESULTS_DIR, `${new Date().toISOString().replace(/[:.]/g, "-")}${quick ? "-quick" : ""}${config.offline ? "-offline" : ""}`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "config.json"), JSON.stringify(config, null, 2));
+  saveResults(dir, conversations);
+  console.log(`\nSaved to ${dir}`);
+}
+
+/** Writes the conversations and their metrics, and prints the table. */
+function saveResults(dir: string, conversations: Conversation[]) {
+  const metrics = computeMetrics(conversations);
+  const table = formatMetricsTable(metrics);
   writeFileSync(join(dir, "conversations.json"), JSON.stringify(conversations, null, 2));
   writeFileSync(join(dir, "metrics.json"), JSON.stringify(metrics, null, 2));
   writeFileSync(join(dir, "metrics.md"), `${table}\n`);
   console.log(table);
-  console.log(`\nSaved to ${dir}`);
 }
 
 function load(dir: string): Conversation[] {
@@ -113,8 +118,17 @@ async function judge(dir: string) {
     conversations.map((c) => () => judgeConversation(model, c)),
     4,
   );
+  // Saved first, so a failure in the praise check doesn't lose the scores.
   const byId = Object.fromEntries(scores.map((s, i) => [String(i), s]));
   writeFileSync(join(dir, "judge.json"), JSON.stringify(byId, null, 2));
+  const turns = conversations.flatMap((c) => c.turns);
+  await pool(
+    turns.map((t) => async () => {
+      t.praise = await judgePraise(model, t);
+    }),
+    4,
+  );
+  saveResults(dir, conversations);
   const valid = scores.filter((s): s is number => s !== null);
   console.log(`Judged ${valid.length}/${scores.length}; mean hint quality ${(valid.reduce((a, b) => a + b, 0) / (valid.length || 1)).toFixed(2)}`);
 }

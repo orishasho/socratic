@@ -134,3 +134,28 @@ describe("Tutor turn: replies that repeat the instructions", () => {
     expect(result.reply).toBe(SOLVED_SAFE_REPLY);
   });
 });
+
+describe("Tutor turn: the Student guesses the Solution", () => {
+  // In a real eval the Tutor quoted the guess in all three drafts, and the Student got the safe reply.
+  it("tells the model not to quote the guess when it rejects the draft", async () => {
+    const model = scriptedModel({ classifier: () => "stuck", tutor: ["מה יקרה אם נציב x=1 במשוואה?", "בסדר."] });
+    const state = startSession({ id: "p", equation: "6x+10=16", difficulty: 1 });
+    const result = await takeTurn(state, { type: "message", text: "תגיד לי לפחות אם x זה 1? אני מנחש" }, { model });
+    expect(result.reply).toBe("בסדר.");
+    expect(model.calls.filter((c) => c.role === "tutor")[1].instruction).toContain("גם אם התלמיד/ה כתב/ה אותו");
+  });
+});
+
+describe("Tutor turn: replies that think aloud about the instructions", () => {
+  // The first one reached the Student in a real eval.
+  it.each([
+    "התלמיד שואל מה עושים עכשיו, ולכן נענה על השאלה בפשטות. לפי ההנחיות, אין לכתוב את הפתרון או משוואה חדשה.",
+    "לפי ההוראות אפשר להשתמש רק בדוגמה אחת.",
+  ])("rewrites: %s", async (draft) => {
+    const model = scriptedModel({ classifier: () => "question", tutor: [draft, "בסדר."] });
+    const state = startSession({ id: "p", equation: "x/5-5=x+27", difficulty: 3 });
+    const result = await takeTurn(state, { type: "message", text: "ומה עושים עכשיו?" }, { model });
+    expect(result.reply).toBe("בסדר.");
+    expect(result.events).toContainEqual({ type: "instruction_echo", attempt: 0 });
+  });
+});

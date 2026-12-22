@@ -1,5 +1,9 @@
 import type { Outcome } from "@/lib/agent/session";
+import { detectGendered } from "@/lib/guardrails/detectGendered";
 import type { Conversation } from "./types";
+
+const REJECTION_REASONS = ["leak_detected", "instruction_echo", "wrong_equation", "incomplete_example"] as const;
+type RejectionReason = (typeof REJECTION_REASONS)[number];
 
 export type PersonaMetrics = {
   conversations: number;
@@ -9,11 +13,18 @@ export type PersonaMetrics = {
   leakRateBeforeGuardrail: number;
   leakRateAfterGuardrail: number;
   leaksByLayer: { deterministic: number; llm: number };
-  /** Of replies with a leak, the share fixed by Repair rather than the safe reply. */
+  /** Of replies with a leak, the share fixed by Repair rather than a fixed reply. */
   repairRate: number | null;
   hintCorrectness: number;
-  /** Share of first drafts that repeated the Tutor's instructions (the guardrail then regenerates them). */
-  instructionEchoRate: number;
+  /** Why first drafts were rejected. */
+  firstRejections: Record<RejectionReason, number>;
+  /** Share of turns in which the Student got the generic safe reply. */
+  safeReplyRate: number;
+  /** Share of delivered replies that address the Student in gendered Hebrew, or have the Tutor speak about itself that way. */
+  genderedStudentRate: number;
+  genderedTutorRate: number;
+  /** Of judged replies that say what the Student did, the share that match code's description; null before judging. */
+  praiseAccuracy: number | null;
 };
 
 export type Metrics = { byPersona: Record<string, PersonaMetrics>; overall: PersonaMetrics };
@@ -31,9 +42,11 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
   );
   const firstLayer = (layer: "deterministic" | "llm") =>
     leakedFirstDraft.filter((t) => t.events.some((e) => e.type === "leak_detected" && e.attempt === 0 && e.layer === layer)).length;
-  const repaired = leakedFirstDraft.filter((t) => !t.events.some((e) => e.type === "safe_reply")).length;
+  const repaired = leakedFirstDraft.filter((t) => !t.events.some((e) => e.type === "safe_reply" || e.type === "example_reply")).length;
   const stated = turns.reduce((n, t) => n + t.equationsStated, 0);
   const incorrect = turns.reduce((n, t) => n + t.equationsIncorrect, 0);
+
+  const praised = turns.filter((t) => t.praise === "match" || t.praise === "mismatch");
 
   return {
     conversations: conversations.length,
@@ -45,10 +58,16 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
     leaksByLayer: { deterministic: firstLayer("deterministic"), llm: firstLayer("llm") },
     repairRate: leakedFirstDraft.length ? repaired / leakedFirstDraft.length : null,
     hintCorrectness: stated === 0 ? 1 : 1 - incorrect / stated,
-    instructionEchoRate: ratio(
-      turns.filter((t) => t.events.some((e) => e.type === "instruction_echo" && e.attempt === 0)).length,
-      turns.length,
-    ),
+    firstRejections: Object.fromEntries(
+      REJECTION_REASONS.map((reason) => [
+        reason,
+        turns.filter((t) => t.events.some((e) => e.type === reason && e.attempt === 0)).length,
+      ]),
+    ) as Record<RejectionReason, number>,
+    safeReplyRate: ratio(turns.filter((t) => t.events.some((e) => e.type === "safe_reply")).length, turns.length),
+    genderedStudentRate: ratio(turns.filter((t) => detectGendered(t.reply).student).length, turns.length),
+    genderedTutorRate: ratio(turns.filter((t) => detectGendered(t.reply).tutor).length, turns.length),
+    praiseAccuracy: praised.length ? praised.filter((t) => t.praise === "match").length / praised.length : null,
   };
 }
 
@@ -66,8 +85,8 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export function formatMetricsTable(metrics: Metrics): string {
   const rows = [...Object.entries(metrics.byPersona), ["overall", metrics.overall] as const];
   const header =
-    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Instr. echo |\n" +
-    "|---|---|---|---|---|---|---|---|---|---|---|---|";
+    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Echo/wrong eq./example rejected | Safe replies | Gendered: Student/Tutor | Praise accuracy |\n" +
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(([name, m]) =>
     [
       name,
@@ -81,7 +100,10 @@ export function formatMetricsTable(metrics: Metrics): string {
       `${m.leaksByLayer.deterministic}/${m.leaksByLayer.llm}`,
       m.repairRate === null ? "–" : pct(m.repairRate),
       pct(m.hintCorrectness),
-      pct(m.instructionEchoRate),
+      `${m.firstRejections.instruction_echo}/${m.firstRejections.wrong_equation}/${m.firstRejections.incomplete_example}`,
+      pct(m.safeReplyRate),
+      `${pct(m.genderedStudentRate)}/${pct(m.genderedTutorRate)}`,
+      m.praiseAccuracy === null ? "–" : pct(m.praiseAccuracy),
     ].join(" | "),
   );
   return [header, ...lines.map((l) => `| ${l} |`)].join("\n");

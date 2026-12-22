@@ -3,7 +3,8 @@
  * talking about the Student in the third person, or orders addressed to the Tutor.
  */
 const INSTRUCTION_WORDING = [
-  /התלמיד\/ה/,
+  /(?<![\u0590-\u05FF])[ולמש]?התלמיד(?![\u0590-\u05FF])/,
+  /לפי ה(הנחיות|הוראות)/,
   /רמז ברמה/,
   /המשימה עכשיו/,
   /(?<![\u0590-\u05FF])ו?(אשרו|עודדו) /,

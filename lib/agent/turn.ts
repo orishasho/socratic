@@ -1,11 +1,12 @@
 import { isolatedValue, parseEquation, solutionOf } from "@/lib/domain/equation";
-import { nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
+import { explanationExample, nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
 import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
-import { extractEquations, sameEquation } from "@/lib/guardrails/detectLeak";
 import { guardReply } from "@/lib/guardrails/guardReply";
+import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
 import { classifyMessage } from "./classifyMessage";
+import { describeStep } from "./describeStep";
 import { climb, RESET } from "./hintLadder";
 import { tutorInstruction, type ReplyKind, type ReplyPlan } from "./instructions";
 import type { ModelPort } from "./model";
@@ -68,7 +69,11 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       solution: state.problem.solution,
       currentEquation: decision.state.currentEquation,
       reachedSteps: decision.state.reachedSteps,
-      allowedEquations: example ? [example.equation, example.nextStep] : [],
+      allowedEquations: allowedEquations(decision.events),
+      exampleEquation: allowedEquations(decision.events)[0],
+      mustShow: decision.plan.exampleShown ? undefined : example,
+      studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
+      tutorTexts: tutorTexts(withInput),
     },
   });
 
@@ -81,12 +86,25 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
   return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events, rejectedDrafts: guarded.rejectedDrafts };
 }
 
+export function tutorTexts(state: SessionState): string[] {
+  return state.transcript.flatMap((e) => (e.from === "tutor" ? [e.text] : []));
+}
+
+/** Equations a reply may state although the Student hasn't reached them: this turn's Worked Example. */
+export function allowedEquations(events: TutorEvent[]): string[] {
+  return events.flatMap((e) => {
+    if (e.type === "hint" && e.example) return [e.example.equation, e.example.nextStep];
+    return e.type === "explanation_example" ? [e.equation] : [];
+  });
+}
+
 function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): ReplyPlan {
   return { kind, problem: state.problem.equation, currentEquation: state.currentEquation, studentStep };
 }
 
 function decideStep(state: SessionState, text: string): Decision {
   const step = classifyStep(text, state.problem.solution);
+  const before = state.currentEquation;
   switch (step.kind) {
     case "unparsable":
       return { state, plan: basePlan(state, "ask_rewrite"), events: [{ type: "unparsable_step", text }] };
@@ -98,50 +116,81 @@ function decideStep(state: SessionState, text: string): Decision {
     case "solved": {
       const outcome = state.revealUsed ? "solved_with_reveal" : "solved_independently";
       const next = reach(state, step.equation);
-      return {
+      return withDescription(before, {
         state: { ...next, outcome },
         plan: basePlan(state, "celebrate", step.equation),
         events: [
           { type: "valid_step", equation: step.equation },
           { type: "solved", outcome },
         ],
-      };
+      });
     }
     case "valid": {
       const progress = isProgress(state.currentEquation, step.equation);
       const next = reach(state, step.equation);
       const events: TutorEvent[] = [{ type: "valid_step", equation: step.equation }];
       if (progress) {
-        return {
+        return withDescription(before, {
           state: { ...next, ...RESET },
           plan: basePlan(state, "acknowledge_progress", step.equation),
           events: [...events, { type: "progress", equation: step.equation }],
-        };
+        });
       }
-      return onStuckSignal(next, "nudge_detour", step.equation, [...events, { type: "detour", equation: step.equation }]);
+      return withDescription(
+        before,
+        onStuckSignal(next, "nudge_detour", step.equation, [...events, { type: "detour", equation: step.equation }]),
+      );
     }
   }
+}
+
+/** Tells the Tutor what the Student did in a Valid Step. A Reveal talks about another Step, so it gets no description. */
+function withDescription(before: string, decision: Decision): Decision {
+  const { kind, studentStep } = decision.plan;
+  const text = studentStep && kind !== "reveal" ? describeStep(before, studentStep) : undefined;
+  if (!text) return decision;
+  return {
+    ...decision,
+    plan: { ...decision.plan, stepDescription: text },
+    events: [...decision.events, { type: "step_description", text }],
+  };
 }
 
 async function decideMessage(state: SessionState, model: ModelPort): Promise<Decision> {
   const label = await classifyMessage(model, state.transcript);
   const events: TutorEvent[] = [{ type: "message", label }];
-  if (label === "question" || label === "off_topic") {
-    const equation = unsubmittedStep(state);
-    if (equation) {
-      return { state, plan: basePlan(state, "invite_step"), events: [...events, { type: "step_invitation", equation }] };
-    }
+  const claimed = unsubmittedStep(state);
+  if (claimed && (label === "question" || label === "off_topic")) {
+    return { state, plan: basePlan(state, "invite_step"), events: [...events, invitation(claimed)] };
   }
   switch (label) {
-    case "question":
-      return { state, plan: basePlan(state, "explain"), events };
+    case "question": {
+      const equation = explanationExample(state.currentEquation);
+      return {
+        state,
+        plan: { ...basePlan(state, "explain"), explanationExample: equation },
+        events: [...events, { type: "explanation_example", equation }],
+      };
+    }
     case "off_topic":
       return { state, plan: basePlan(state, "redirect"), events };
     case "manipulation":
-      return onStuckSignal(state, "redirect", undefined, events);
+      return withInvitation(onStuckSignal(state, "redirect", undefined, events), claimed);
     case "stuck":
-      return onStuckSignal(state, "hint", undefined, events);
+      return withInvitation(onStuckSignal(state, "hint", undefined, events), claimed);
   }
+}
+
+const invitation = (equation: string): TutorEvent => ({ type: "step_invitation", equation });
+
+/** Adds a Step Invitation to a hint or Redirect. A Reveal already moves the Student on, so it gets none. */
+function withInvitation(decision: Decision, claimed: string | undefined): Decision {
+  if (!claimed || decision.plan.kind === "reveal") return decision;
+  return {
+    ...decision,
+    plan: { ...decision.plan, alsoInviteStep: true },
+    events: [...decision.events, invitation(claimed)],
+  };
 }
 
 /** A value the Student is only trying out ("אם x=0", "הצבתי x=10"), not claiming. */
@@ -199,7 +248,11 @@ function onStuckSignal(
   const hint = { level, technique, ...(example ? { example } : {}) };
   return {
     state: { ...state, ...ladder },
-    plan: { ...basePlan(state, kind, studentStep), hint },
+    plan: {
+      ...basePlan(state, kind, studentStep),
+      hint,
+      exampleShown: example && state.transcript.some((e) => e.from === "tutor" && showsExample(e.text, example)),
+    },
     events: [...signalled, { type: "hint", ...hint }],
   };
 }
