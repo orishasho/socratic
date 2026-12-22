@@ -40,6 +40,7 @@ Ticket 08 of `.scratch/tutor-reply-quality/`. Both profiles ran `run --n=4 --see
 ## Is ticket 09 worth building?
 Yes, it stays `ready-for-agent`: Sonnet is still above the 2% target. But start with its instruction line telling the Tutor to avoid gendered forms about itself, and measure again. That alone could bring Sonnet under the target. The rewrite is then needed only if the rate is still above 2%, which is more likely with Haiku.
 
-## Still open: replies that explain the instructions
-- What broke: three delivered replies start by explaining the task, such as "המשימה אומרת לענות בפשטות על המושג ולהשתמש רק בדוגמה 3x+2=17". The echo check only knows "המשימה עכשיו".
-- Not fixed yet. None of the three leaks the Solution.
+## Replies that explained the instructions reached the Student
+- What broke: three delivered replies started by explaining the task, such as "המשימה אומרת לענות בפשטות על המושג ולהשתמש רק בדוגמה 3x+2=17". The echo check only knew "המשימה עכשיו". None of the three leaked the Solution.
+- Change: "המשימה" followed by a colon or by a word such as "היא", "כאן" or "אומרת" now causes a rewrite. "סיימתם את המשימה" is still fine.
+- After: on all 1,943 saved replies, the new check flags these three and two from earlier runs that had also been missed, and no good reply. The table above is from before this change.
