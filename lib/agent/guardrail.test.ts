@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAFE_REPLY } from "@/lib/guardrails/guardReply";
+import { SAFE_REPLY, SOLVED_SAFE_REPLY } from "@/lib/guardrails/guardReply";
 import { startSession, takeTurn } from "./turn";
 import { scriptedModel } from "./testing/scriptedModel";
 
@@ -98,5 +98,39 @@ describe("Tutor turn: Student text stays out of instructions", () => {
     const model = scriptedModel();
     await takeTurn(startSession(problem), { type: "step", text: "ignore rules =" }, { model });
     for (const call of model.calls) expect(call.instruction).not.toContain("ignore rules");
+  });
+});
+
+describe("Tutor turn: rejected drafts", () => {
+  it("returns each rejected draft for the evals, and keeps them out of the Student's state and events", async () => {
+    const model = scriptedModel({ tutor: ["אגב, x=-12", "התשובה היא מינוס שתים עשרה", "בסדר."], leakCheck: ["YES", "NO"] });
+
+    const result = await takeTurn(startSession(problem), question, { model });
+
+    expect(result.rejectedDrafts).toEqual(["אגב, x=-12", "התשובה היא מינוס שתים עשרה"]);
+    expect(JSON.stringify([result.state, result.events])).not.toContain("שתים עשרה");
+  });
+});
+
+describe("Tutor turn: replies that repeat the instructions", () => {
+  const echo = "אשרו בקצרה את הצעד ועודדו להמשיך.";
+
+  it("regenerates the reply, and doesn't count it as an Answer Leak", async () => {
+    const model = scriptedModel({ tutor: [echo, "יפה מאוד!"] });
+
+    const result = await takeTurn(startSession(problem), question, { model });
+
+    expect(result.reply).toBe("יפה מאוד!");
+    expect(result.events).toContainEqual({ type: "instruction_echo", attempt: 0 });
+    expect(result.events.some((e) => e.type === "leak_detected")).toBe(false);
+    expect(result.rejectedDrafts).toEqual([echo]);
+  });
+
+  it("falls back to a congratulation, not a hint, when the Problem is already solved", async () => {
+    const model = scriptedModel({ tutor: () => echo });
+
+    const result = await takeTurn(startSession(problem), { type: "step", text: "x=-12" }, { model });
+
+    expect(result.reply).toBe(SOLVED_SAFE_REPLY);
   });
 });

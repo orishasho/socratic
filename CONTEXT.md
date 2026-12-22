@@ -64,6 +64,10 @@ A stretch of turns in which the Student makes no Progress. The Hint Ladder climb
 **Stuck Signal**:
 A turn that shows the Student is stuck: an Invalid Step, a Detour, "I don't know", or asking for the answer. A genuine conceptual question is not a Stuck Signal; it gets an explanation without climbing the Hint Ladder.
 
+**Step Invitation**:
+The Tutor asking the Student to submit an equation they wrote in a Message as a Step. It never says whether the equation is valid, and it is not a Stuck Signal.
+_Avoid_: Step detection, auto-submit
+
 ### Hints and disclosure
 
 **Hint Ladder**:

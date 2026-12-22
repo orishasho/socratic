@@ -11,8 +11,9 @@ export async function POST(request: Request) {
   const state = parsed.data.state as unknown as SessionState;
   if (state.outcome !== "in_progress") return Response.json({ error: "problem_finished" }, { status: 409 });
   try {
-    const result = await takeTurn(state, parsed.data.input, { model: anthropicModel() });
-    return Response.json(result);
+    const { reply, replyKind, state: next, events } = await takeTurn(state, parsed.data.input, { model: anthropicModel() });
+    // rejectedDrafts stay on the server: they may contain the Solution.
+    return Response.json({ reply, replyKind, state: next, events });
   } catch (error) {
     console.error("turn failed", error);
     return Response.json({ error: "tutor_unavailable" }, { status: 502 });

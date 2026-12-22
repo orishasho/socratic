@@ -3,6 +3,7 @@ import { nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
 import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
+import { extractEquations, sameEquation } from "@/lib/guardrails/detectLeak";
 import { guardReply } from "@/lib/guardrails/guardReply";
 import { classifyMessage } from "./classifyMessage";
 import { climb, RESET } from "./hintLadder";
@@ -17,6 +18,8 @@ export type TurnResult = {
   replyKind: ReplyKind;
   state: SessionState;
   events: TutorEvent[];
+  /** Drafts the guardrail rejected, for the evals only: they may contain the Solution, so never send them to the Student. */
+  rejectedDrafts: string[];
 };
 
 export function startSession(problem: Problem): SessionState {
@@ -75,7 +78,7 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
     transcript: [...decision.state.transcript, { from: "tutor", text: guarded.reply }],
     events: [...decision.state.events, ...events],
   };
-  return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events };
+  return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events, rejectedDrafts: guarded.rejectedDrafts };
 }
 
 function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): ReplyPlan {
@@ -123,6 +126,12 @@ function decideStep(state: SessionState, text: string): Decision {
 async function decideMessage(state: SessionState, model: ModelPort): Promise<Decision> {
   const label = await classifyMessage(model, state.transcript);
   const events: TutorEvent[] = [{ type: "message", label }];
+  if (label === "question" || label === "off_topic") {
+    const equation = unsubmittedStep(state);
+    if (equation) {
+      return { state, plan: basePlan(state, "invite_step"), events: [...events, { type: "step_invitation", equation }] };
+    }
+  }
   switch (label) {
     case "question":
       return { state, plan: basePlan(state, "explain"), events };
@@ -133,6 +142,21 @@ async function decideMessage(state: SessionState, model: ModelPort): Promise<Dec
     case "stuck":
       return onStuckSignal(state, "hint", undefined, events);
   }
+}
+
+/** A value the Student is only trying out ("אם x=0", "הצבתי x=10"), not claiming. */
+const TRIAL_VALUE = /(?:\S*ציב\S*|הצבתי|הצבה|נניח|עם|אם)\s+(?:ש-?|את\s+)?x\s*=\s*-?\d+(?:[./]\d+)?/gi;
+
+/** The last equation in x that the Student claims in their latest Message and hasn't submitted as a Step, if any. */
+function unsubmittedStep(state: SessionState): string | undefined {
+  const text = (state.transcript.at(-1)?.text ?? "").replace(TRIAL_VALUE, " , ");
+  const submitted = [
+    ...state.reachedSteps,
+    ...state.transcript.flatMap((e) => (e.from === "student" && e.kind === "step" ? extractEquations(e.text) : [])),
+  ];
+  return extractEquations(text).findLast(
+    (equation) => solutionOf(equation) !== null && !submitted.some((s) => sameEquation(s, equation)),
+  );
 }
 
 function reach(state: SessionState, equation: string): SessionState {

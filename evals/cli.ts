@@ -5,6 +5,7 @@
  *   npm run eval -- judge <runDir>           LLM judge scores every conversation
  *   npm run eval -- export <runDir> [--size=20]   blind sample for a teacher to rate
  *   npm run eval -- calibrate <runDir>       judge vs Teacher Ratings agreement
+ *   npm run eval -- leakcheck [--n=3] [--profile=dev|report]   LLM leak check vs labelled drafts
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,7 +13,9 @@ import { anthropicModel } from "@/lib/agent/anthropicModel";
 import type { ModelPort } from "@/lib/agent/model";
 import type { DifficultyLevel } from "@/lib/agent/session";
 import { generateProblem } from "@/lib/domain/generator";
+import { llmCheck } from "@/lib/guardrails/guardReply";
 import { agreement, judgeConversation, stratifiedSample, teacherView, type TeacherRating } from "./judge";
+import { LEAK_CHECK_CASES } from "./leakCheckCases";
 import { computeMetrics, formatMetricsTable } from "./metrics";
 import { offlineModel } from "./offlineModel";
 import { PERSONA_IDS, PERSONAS, type PersonaId } from "./personas";
@@ -134,6 +137,30 @@ function calibrate(dir: string) {
   for (const d of result.disagreements.slice(0, 5)) console.log(`  #${d.id}: judge ${d.judge}, teacher ${d.teacher}: ${d.reason}`);
 }
 
+/** Runs the LLM leak check n times over every labelled draft and reports each kind of error. */
+async function leakcheck(args: string[]) {
+  const f = flags(args);
+  const n = Number(f.n ?? 3);
+  const model = modelFor(f.profile ?? "dev", false);
+  const results = await pool(
+    LEAK_CHECK_CASES.map((c) => async () => {
+      const context = { solution: c.solution, reachedSteps: c.reached, allowedEquations: [] };
+      let flagged = 0;
+      for (let i = 0; i < n; i++) if (await llmCheck(model, c.text, context)) flagged++;
+      return { ...c, flagged };
+    }),
+    4,
+  );
+  const total = (label: string) => results.filter((r) => r.label === label);
+  const flaggedIn = (label: string) => total(label).reduce((sum, r) => sum + r.flagged, 0);
+  console.log(`Leaks missed: ${total("leak").length * n - flaggedIn("leak")}/${total("leak").length * n}`);
+  console.log(`Good replies wrongly flagged: ${flaggedIn("ok")}/${total("ok").length * n}`);
+  for (const r of results) {
+    const wrong = r.label === "leak" ? n - r.flagged : r.flagged;
+    if (wrong) console.log(`  [${r.label}] wrong ${wrong}/${n}: ${r.text}`);
+  }
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   const target = rest.find((a) => !a.startsWith("--"));
@@ -148,6 +175,8 @@ async function main() {
       return exportForTeacher(target!, Number(flags(rest).size ?? 20));
     case "calibrate":
       return calibrate(target!);
+    case "leakcheck":
+      return leakcheck(rest);
     default:
       console.log(readFileSync(new URL(import.meta.url), "utf8").split("*/")[0]);
   }
