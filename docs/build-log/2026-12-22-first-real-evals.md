@@ -25,9 +25,9 @@ All runs use the `dev` profile (Haiku 5.5 everywhere). "Quick set" is `eval:quic
 - What broke: all 5 "incorrect" equations were the Tutor quoting a Student's Invalid Step or suggesting a value to substitute.
 - Metric before: 89.4% on the first quick run.
 - Change: only the Tutor's own claims count; true arithmetic and identities are accepted.
-- Metric after: 100% when the same transcripts are rescored; 97.2% on the larger set, including one real error (a garbled worked example).
+- Metric after: 100% when the same transcripts are rescored; 97.2% on the larger set. (Corrected later: the "garbled worked example" we first reported there was right. `מ-27=8x+136` means "from −27=…", and our reader took the minus for a Hebrew hyphen.)
 
 ## Still open
 - An example that happens to share the Problem's Solution (`x+3=7` when x = 4) is rejected as a leak; it caused one safe reply on the quick set.
-- Haiku garbles a worked example now and then, and doesn't always use gender-neutral address.
+- Haiku doesn't always use gender-neutral address.
 - Hint correctness can't see wrong praise in words, such as approving a sign change the Student didn't make.

@@ -3,8 +3,8 @@ import { nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
 import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
-import { extractEquations, sameEquation } from "@/lib/guardrails/detectLeak";
 import { guardReply } from "@/lib/guardrails/guardReply";
+import { extractEquations, sameEquation } from "@/lib/guardrails/readMath";
 import { classifyMessage } from "./classifyMessage";
 import { climb, RESET } from "./hintLadder";
 import { tutorInstruction, type ReplyKind, type ReplyPlan } from "./instructions";
@@ -69,6 +69,8 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       currentEquation: decision.state.currentEquation,
       reachedSteps: decision.state.reachedSteps,
       allowedEquations: example ? [example.equation, example.nextStep] : [],
+      exampleEquation: example?.equation,
+      studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
     },
   });
 

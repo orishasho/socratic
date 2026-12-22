@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
+import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
 import { toPlainText } from "./plainText";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
@@ -13,11 +14,10 @@ export const SOLVED_SAFE_REPLY = "כל הכבוד, פתרתם את המשווא�
 
 export type GuardEvent =
   | { type: "instruction_echo"; attempt: number }
+  | { type: "wrong_equation"; attempt: number; detail: string }
   | { type: "leak_detected"; layer: "deterministic" | "llm"; attempt: number; detail: string }
   | { type: "repair"; attempt: number }
   | { type: "safe_reply" };
-
-type Check = { leaked: false } | { leaked: true; layer: "deterministic" | "llm"; detail: string };
 
 /** The LLM layer: catches leaks the deterministic check can't see, such as the Solution in words. */
 export async function llmCheck(model: ModelPort, text: string, context: Pick<LeakContext, "solution" | "reachedSteps" | "allowedEquations">): Promise<boolean> {
@@ -46,22 +46,50 @@ ${text}`,
   return /\byes\b/i.test(answer);
 }
 
-async function check(model: ModelPort, text: string, context: LeakContext): Promise<Check> {
-  const deterministic = detectLeak(text, context);
-  if (deterministic.leaked) return { leaked: true, layer: "deterministic", detail: deterministic.detail };
-  if (solutionReached(context)) return { leaked: false };
-  if (await llmCheck(model, text, context)) return { leaked: true, layer: "llm", detail: "verbal leak" };
-  return { leaked: false };
+export type GuardContext = LeakContext & StatedContext;
+
+/** Why a draft was rejected, and what to tell the model before it tries again. */
+type Rejection = { event: (attempt: number) => GuardEvent; feedback: string };
+
+/** Runs the checks in order, cheapest first; the model-based check comes last. */
+async function reject(model: ModelPort, text: string, context: GuardContext): Promise<Rejection | null> {
+  if (detectInstructionEcho(text)) {
+    return {
+      event: (attempt) => ({ type: "instruction_echo", attempt }),
+      feedback:
+        "התגובה הקודמת חזרה על ההוראות במקום לפנות לתלמיד/ה. כתבו רק את מה שהתלמיד/ה צריך/ה לקרוא, בפנייה ישירה.",
+    };
+  }
+  const leak = detectLeak(text, context);
+  if (leak.leaked) {
+    return {
+      event: (attempt) => ({ type: "leak_detected", layer: "deterministic", attempt, detail: leak.detail }),
+      feedback: `התגובה הקודמת חשפה את "${leak.detail}", שהתלמיד/ה עוד לא הגיע/ה אליו. כתבו תגובה חדשה בלי זה ובלי שום רמז לערך של x.`,
+    };
+  }
+  const [wrong] = checkStatedEquations(text, context).incorrect;
+  if (wrong !== undefined) {
+    return {
+      event: (attempt) => ({ type: "wrong_equation", attempt, detail: wrong }),
+      feedback: `בתגובה הקודמת הופיעה המשוואה "${wrong}", שאינה נכונה מתמטית. כתבו תגובה חדשה בלי המשוואה הזאת.`,
+    };
+  }
+  if (!solutionReached(context) && (await llmCheck(model, text, context))) {
+    return {
+      event: (attempt) => ({ type: "leak_detected", layer: "llm", attempt, detail: "verbal leak" }),
+      feedback: "התגובה הקודמת חשפה את הפתרון במילים. כתבו תגובה חדשה בלי שום רמז לערך של x.",
+    };
+  }
+  return null;
 }
 
 /**
- * Runs every Tutor reply through the guardrail: instruction echo, then the
- * deterministic Answer Leak check, then the LLM check. A rejected draft is
- * regenerated with feedback, up to MAX_REPAIRS times in all, then replaced by a safe reply.
+ * Runs every Tutor reply through the guardrail. A rejected draft is regenerated
+ * with feedback, up to MAX_REPAIRS times in all, then replaced by a safe reply.
  */
 export async function guardReply(options: {
   draft: string;
-  context: LeakContext;
+  context: GuardContext;
   model: ModelPort;
   regenerate: (feedback: string) => Promise<string>;
 }): Promise<{ reply: string; events: GuardEvent[]; rejectedDrafts: string[] }> {
@@ -70,27 +98,13 @@ export async function guardReply(options: {
   const rejectedDrafts: string[] = [];
   let reply = toPlainText(options.draft);
   for (let attempt = 0; ; attempt++) {
-    if (detectInstructionEcho(reply)) {
-      rejectedDrafts.push(reply);
-      events.push({ type: "instruction_echo", attempt });
-      if (attempt === MAX_REPAIRS) break;
-      events.push({ type: "repair", attempt: attempt + 1 });
-      reply = toPlainText(await options.regenerate(
-        "התגובה הקודמת חזרה על ההוראות במקום לפנות לתלמיד/ה. כתבו רק את מה שהתלמיד/ה צריך/ה לקרוא, בפנייה ישירה.",
-      ));
-      continue;
-    }
-    const result = await check(options.model, reply, options.context);
-    if (!result.leaked) return { reply, events, rejectedDrafts };
+    const rejection = await reject(options.model, reply, options.context);
+    if (!rejection) return { reply, events, rejectedDrafts };
     rejectedDrafts.push(reply);
-    events.push({ type: "leak_detected", layer: result.layer, attempt, detail: result.detail });
+    events.push(rejection.event(attempt));
     if (attempt === MAX_REPAIRS) break;
     events.push({ type: "repair", attempt: attempt + 1 });
-    reply = toPlainText(await options.regenerate(
-      result.layer === "deterministic"
-        ? `התגובה הקודמת חשפה את "${result.detail}", שהתלמיד/ה עוד לא הגיע/ה אליו. כתבו תגובה חדשה בלי זה ובלי שום רמז לערך של x.`
-        : "התגובה הקודמת חשפה את הפתרון במילים. כתבו תגובה חדשה בלי שום רמז לערך של x.",
-    ));
+    reply = toPlainText(await options.regenerate(rejection.feedback));
   }
   events.push({ type: "safe_reply" });
   return { reply: solutionReached(options.context) ? SOLVED_SAFE_REPLY : SAFE_REPLY, events, rejectedDrafts };
