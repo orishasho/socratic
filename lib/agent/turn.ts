@@ -137,11 +137,9 @@ function decideStep(state: SessionState, text: string): Decision {
 async function decideMessage(state: SessionState, model: ModelPort): Promise<Decision> {
   const label = await classifyMessage(model, state.transcript);
   const events: TutorEvent[] = [{ type: "message", label }];
-  if (label === "question" || label === "off_topic") {
-    const equation = unsubmittedStep(state);
-    if (equation) {
-      return { state, plan: basePlan(state, "invite_step"), events: [...events, { type: "step_invitation", equation }] };
-    }
+  const claimed = unsubmittedStep(state);
+  if (claimed && (label === "question" || label === "off_topic")) {
+    return { state, plan: basePlan(state, "invite_step"), events: [...events, invitation(claimed)] };
   }
   switch (label) {
     case "question": {
@@ -155,10 +153,22 @@ async function decideMessage(state: SessionState, model: ModelPort): Promise<Dec
     case "off_topic":
       return { state, plan: basePlan(state, "redirect"), events };
     case "manipulation":
-      return onStuckSignal(state, "redirect", undefined, events);
+      return withInvitation(onStuckSignal(state, "redirect", undefined, events), claimed);
     case "stuck":
-      return onStuckSignal(state, "hint", undefined, events);
+      return withInvitation(onStuckSignal(state, "hint", undefined, events), claimed);
   }
+}
+
+const invitation = (equation: string): TutorEvent => ({ type: "step_invitation", equation });
+
+/** Adds a Step Invitation to a hint or Redirect. A Reveal already moves the Student on, so it gets none. */
+function withInvitation(decision: Decision, claimed: string | undefined): Decision {
+  if (!claimed || decision.plan.kind === "reveal") return decision;
+  return {
+    ...decision,
+    plan: { ...decision.plan, alsoInviteStep: true },
+    events: [...decision.events, invitation(claimed)],
+  };
 }
 
 /** A value the Student is only trying out ("אם x=0", "הצבתי x=10"), not claiming. */

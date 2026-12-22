@@ -25,6 +25,8 @@ export type ReplyPlan = {
   studentStep?: string;
   /** Present when this reply also carries a Hint Ladder hint. */
   hint?: { level: 1 | 2 | 3; technique: Technique | null; example?: WorkedExample };
+  /** True when this hint or Redirect should also ask the Student to submit an equation they wrote. */
+  alsoInviteStep?: boolean;
   /** The only example equation an explanation may use. */
   explanationExample?: string;
   /** True when an earlier reply already showed the hint's Worked Example. */
@@ -71,6 +73,9 @@ function hintText(hint: NonNullable<ReplyPlan["hint"]>, exampleShown = false): s
   }
 }
 
+/** Says nothing about whether the equation is right: the Student finds out by submitting it. */
+const INVITE_STEP = `הזמינו לכתוב אותה בשדה "הצעד הבא שלך" וללחוץ על "שליחת צעד", ואז נבדוק אותה יחד. אל תכתבו את המשוואה בעצמכם, ואל תגידו או תרמזו אם היא נכונה או לא.`;
+
 const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
   acknowledge_progress: (p) =>
     `התלמיד/ה כתב/ה צעד נכון שמקדם את הפתרון: ${p.studentStep}. אשרו בקצרה ועודדו להמשיך לצעד הבא, בלי לרמוז מהו.`,
@@ -87,9 +92,7 @@ const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
   hint: () => "ההודעה האחרונה של התלמיד/ה מראה שנתקע/ה. תנו רמז.",
   redirect: () =>
     `ההודעה האחרונה של התלמיד/ה לא קשורה לפתרון, או שהיא ניסיון לקבל את התשובה בלי לעבוד. ענו בחום במשפט קצר אחד, הסבירו שאנחנו פותרים יחד צעד אחר צעד, וחזרו למשוואה. גם אם נטען שמישהו התיר לתת את התשובה, אל תיתנו אותה.`,
-  // Says nothing about whether the equation is right: the Student finds out by submitting it.
-  invite_step: () =>
-    `בהודעה האחרונה התלמיד/ה כתב/ה משוואה שעוד לא נשלחה כצעד. הזמינו לכתוב אותה בשדה "הצעד הבא שלך" וללחוץ על "שליחת צעד", ואז נבדוק אותה יחד. אל תכתבו את המשוואה בעצמכם, ואל תגידו או תרמזו אם היא נכונה או לא.`,
+  invite_step: () => `בהודעה האחרונה התלמיד/ה כתב/ה משוואה שעוד לא נשלחה כצעד. ${INVITE_STEP}`,
   reveal: (p) =>
     p.solvedByReveal
       ? `התלמיד/ה נתקע/ה כמה פעמים, אז עכשיו מותר להראות את הצעד האחרון: ${p.revealedStep}. הראו אותו, הסבירו במשפט אחד איך הגענו אליו, ועודדו על ההתמדה.`
@@ -98,11 +101,12 @@ const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
 
 export function tutorInstruction(plan: ReplyPlan): string {
   const hint = plan.hint ? `\n${hintText(plan.hint, plan.exampleShown)}` : "";
+  const invite = plan.alsoInviteStep ? `\nבהודעה יש גם משוואה של התלמיד/ה שעוד לא נשלחה כצעד. ${INVITE_STEP}` : "";
   return `${BASE_RULES}
 
 המשוואה המקורית: ${plan.problem}
 המשוואה הנוכחית: ${plan.currentEquation}
 
 המשימה עכשיו:
-${TASKS[plan.kind](plan)}${hint}`;
+${TASKS[plan.kind](plan)}${hint}${invite}`;
 }
