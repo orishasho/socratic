@@ -8,6 +8,8 @@ export type TurnRecord = {
   events: TutorEvent[];
   /** The delivered reply, re-checked by the deterministic leak detector. */
   leakAfterGuardrail: boolean;
+  /** Drafts the guardrail rejected, in order; read these to tune the leak check. */
+  rejectedDrafts: string[];
   /** Equations written in the reply, and how many of them were mathematically wrong. */
   equationsStated: number;
   equationsIncorrect: number;

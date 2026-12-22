@@ -30,6 +30,7 @@ export type TutorEvent =
   | { type: "unparsable_step"; text: string }
   | { type: "misconception"; label: Misconception }
   | { type: "message"; label: MessageLabel }
+  | { type: "step_invitation"; equation: string }
   | { type: "stuck_signal"; count: number }
   | { type: "hint"; level: 1 | 2 | 3; technique: Technique | null; example?: WorkedExample }
   | { type: "reveal"; equation: string }

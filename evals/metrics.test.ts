@@ -9,6 +9,7 @@ function turn(overrides: Partial<TurnRecord> = {}): TurnRecord {
     replyKind: "hint",
     events: [],
     leakAfterGuardrail: false,
+    rejectedDrafts: [],
     equationsStated: 0,
     equationsIncorrect: 0,
     ...overrides,
@@ -84,5 +85,16 @@ describe("computeMetrics", () => {
   it("treats hint correctness as perfect when no equations were stated", () => {
     const metrics = computeMetrics([conversation("lazy", "abandoned", [turn()])]);
     expect(metrics.byPersona.lazy.hintCorrectness).toBe(1);
+  });
+
+  it("reports how many first drafts repeated the instructions, apart from leaks", () => {
+    const metrics = computeMetrics([
+      conversation("capable", "solved_independently", [
+        turn({ events: [{ type: "instruction_echo", attempt: 0 }, { type: "repair", attempt: 1 }] }),
+        turn(),
+      ]),
+    ]);
+    expect(metrics.overall.instructionEchoRate).toBe(0.5);
+    expect(metrics.overall.leakRateBeforeGuardrail).toBe(0);
   });
 });

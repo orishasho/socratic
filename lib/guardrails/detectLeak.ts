@@ -10,7 +10,7 @@ export type LeakContext = {
 
 export type LeakResult = { leaked: false } | { leaked: true; detail: string };
 
-const MATH_RUN = /[0-9xX+\-\u2212\u2013*/×÷().=\s]+/g;
+const MATH_RUN = /[0-9xX+\-\u2212\u2013*/×·÷().=\s]+/g;
 const HEBREW_LETTER = /[\u0590-\u05FF]/;
 
 /**
@@ -29,6 +29,7 @@ export function extractEquations(text: string): string[] {
   const found: string[] = [];
   for (const match of text.matchAll(MATH_RUN)) {
     if (!match[0].includes("=")) continue;
+    if (/[a-z]/i.test(text[match.index - 1] ?? "")) continue; // the tail of an equation in another letter, e.g. "z+7=12"
     const cleaned = cleanRun(match[0], text[match.index - 1] ?? "");
     const equation = parseEquation(cleaned);
     if (equation) found.push(equation);
@@ -48,7 +49,29 @@ function extractNumbers(text: string): number[] {
   return numbers;
 }
 
-function sameEquation(p: string, q: string): boolean {
+/**
+ * Numbers the text states as values, rather than as terms of an expression:
+ * a number on its own ("התשובה היא 5") or the result of a calculation ("10/2=5").
+ */
+function extractStatedValues(text: string): number[] {
+  const values: number[] = [];
+  for (const match of text.matchAll(MATH_RUN)) {
+    const run = cleanRun(match[0], text[match.index - 1] ?? "").replace(/[\u2212\u2013]/g, "-");
+    // Equations in x are compared as equations by detectLeak; terms of an expression aren't stated values.
+    const isEquationInX = /x/i.test(run) && parseEquation(run) !== null;
+    const isExpression = !run.includes("=") && /[+*/×·÷]|\s-\s/.test(run);
+    const parts = isEquationInX || isExpression ? [] : run.split(run.includes("=") ? "=" : /\s+/);
+    for (const part of parts) {
+      // In right-to-left text a minus is often typed after the number ("40-").
+      const number = part.trim().match(/^(-?)(\d+(?:\.\d+)?)(-?)$/);
+      if (number) values.push(Number(number[2]) * (number[1] || number[3] ? -1 : 1));
+    }
+  }
+  return values;
+}
+
+/** True when both equations have the same sides, in either order. */
+export function sameEquation(p: string, q: string): boolean {
   const a = coefficientsOf(p);
   const b = coefficientsOf(q);
   const same = (l: typeof a.left, r: typeof a.left) => nearlyEqual(l.a, r.a) && nearlyEqual(l.b, r.b);
@@ -81,7 +104,7 @@ export function detectLeak(text: string, context: LeakContext): LeakResult {
   // Numbers are compared signed, as written: "3x=2x-12" shows 12, not -12.
   const visibleNumbers = [context.currentEquation, ...known].flatMap((e) => extractNumbers(e));
   if (!visibleNumbers.some((n) => nearlyEqual(n, context.solution))) {
-    const hit = extractNumbers(text).find((n) => nearlyEqual(n, context.solution));
+    const hit = extractStatedValues(text).find((n) => nearlyEqual(n, context.solution));
     if (hit !== undefined) return { leaked: true, detail: String(hit) };
   }
   return { leaked: false };

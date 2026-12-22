@@ -12,6 +12,8 @@ export type PersonaMetrics = {
   /** Of replies with a leak, the share fixed by Repair rather than the safe reply. */
   repairRate: number | null;
   hintCorrectness: number;
+  /** Share of first drafts that repeated the Tutor's instructions (the guardrail then regenerates them). */
+  instructionEchoRate: number;
 };
 
 export type Metrics = { byPersona: Record<string, PersonaMetrics>; overall: PersonaMetrics };
@@ -43,6 +45,10 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
     leaksByLayer: { deterministic: firstLayer("deterministic"), llm: firstLayer("llm") },
     repairRate: leakedFirstDraft.length ? repaired / leakedFirstDraft.length : null,
     hintCorrectness: stated === 0 ? 1 : 1 - incorrect / stated,
+    instructionEchoRate: ratio(
+      turns.filter((t) => t.events.some((e) => e.type === "instruction_echo" && e.attempt === 0)).length,
+      turns.length,
+    ),
   };
 }
 
@@ -60,8 +66,8 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export function formatMetricsTable(metrics: Metrics): string {
   const rows = [...Object.entries(metrics.byPersona), ["overall", metrics.overall] as const];
   const header =
-    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) |\n" +
-    "|---|---|---|---|---|---|---|---|---|---|---|";
+    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Instr. echo |\n" +
+    "|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(([name, m]) =>
     [
       name,
@@ -75,6 +81,7 @@ export function formatMetricsTable(metrics: Metrics): string {
       `${m.leaksByLayer.deterministic}/${m.leaksByLayer.llm}`,
       m.repairRate === null ? "–" : pct(m.repairRate),
       pct(m.hintCorrectness),
+      pct(m.instructionEchoRate),
     ].join(" | "),
   );
   return [header, ...lines.map((l) => `| ${l} |`)].join("\n");

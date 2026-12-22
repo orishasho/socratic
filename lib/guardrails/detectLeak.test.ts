@@ -67,3 +67,30 @@ describe("detectLeak: bare numbers after the Solution's digits appear", () => {
     expect(detectLeak("נסתכל על 3x=2x+12", c)).toEqual({ leaked: false });
   });
 });
+
+describe("detectLeak: numbers inside other calculations (seen in real evals)", () => {
+  const c = (solution: number, currentEquation: string) => ({
+    solution,
+    currentEquation,
+    reachedSteps: [currentEquation],
+    allowedEquations: [],
+  });
+
+  it.each([
+    ["an example whose terms include the Solution", "למשל, במשוואה 2x+1=7 אם נציב x=3 נקבל 2·3+1=7.", c(1, "6x+10=16")],
+    ["a spaced expression containing the Solution", "נסתכל על 3x + 5 ונחשוב", c(5, "2x=10")],
+    ["an expression whose coefficients include the Solution", "כמו ש-5x-3x נותן 2x", c(5, "-1=4x-11-2x")],
+  ])("doesn't flag %s", (_case, text, context) => {
+    expect(detectLeak(text, context)).toEqual({ leaked: false });
+  });
+
+  it.each([
+    ["the Solution on its own", "התשובה היא 5", c(5, "2x=10")],
+    ["a calculation that ends in the Solution", "נחשב: 10/2=5", c(5, "2x=10")],
+    ["a chained calculation for x", "כלומר x=10/2=5", c(5, "2x=10")],
+    ["the Solution right after x", "הערך של x 5", c(5, "2x=10")],
+    ["a negative Solution with the minus typed after it", "התשובה היא 40-", c(-40, "-4x=160")],
+  ])("still flags %s", (_case, text, context) => {
+    expect(detectLeak(text, context)).toMatchObject({ leaked: true });
+  });
+});
