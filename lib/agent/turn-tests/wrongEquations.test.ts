@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkReply, SAFE_REPLY } from "@/lib/guardrails/guardReply";
-import type { StudentInput } from "./session";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import { checkReply } from "@/lib/guardrails/guardReply";
+import { SAFE_REPLY } from "@/lib/guardrails/safeReplies";
+import type { StudentInput } from "@/lib/session";
+import { scriptedModel } from "@/lib/model/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 const problem = { id: "p", equation: "2x+11=8x-13", difficulty: 2 as const }; // Solution: 4
 const question: StudentInput = { type: "message", text: "מה זה אגף?" };

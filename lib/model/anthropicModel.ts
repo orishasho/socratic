@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { modelFor } from "@/lib/config/models";
-import { renderTranscript, type ModelPort } from "./model";
+import { modelFor } from "./models";
+import { renderTranscript, type ModelPort } from "./modelPort";
 
 /** ModelPort backed by the Claude API. Model names come only from the model config. */
 export function anthropicModel(options: { apiKey?: string; profile?: string } = {}): ModelPort {

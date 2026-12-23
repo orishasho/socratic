@@ -1,7 +1,7 @@
-import { isAuthorized, unauthorized } from "@/lib/agent/access";
-import { anthropicModel } from "@/lib/agent/anthropicModel";
-import { turnRequestSchema } from "@/lib/agent/protocol";
-import type { SessionState } from "@/lib/agent/session";
+import { isAuthorized, unauthorized } from "@/lib/api/access";
+import { anthropicModel } from "@/lib/model/anthropicModel";
+import { turnRequestSchema } from "@/lib/api/protocol";
+import type { SessionState } from "@/lib/session";
 import { takeTurn } from "@/lib/agent/turn";
 
 export async function POST(request: Request) {

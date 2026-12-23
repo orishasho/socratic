@@ -1,6 +1,6 @@
-import type { Outcome } from "@/lib/agent/session";
-import { stepVerdictOf } from "@/lib/agent/teachingFlow";
-import { detectGendered } from "@/lib/guardrails/detectGendered";
+import type { Outcome } from "@/lib/session";
+import { stepVerdictOf } from "@/lib/agent/teachingDecision";
+import { detectGendered } from "./detectGendered";
 import type { Conversation } from "./types";
 
 const REJECTION_REASONS = ["leak_detected", "instruction_echo", "wrong_equation", "incomplete_example", "contradiction"] as const;

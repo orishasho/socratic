@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Claude Code Stop hook: when the Tutor's wording layer or guardrail changed
+ * Claude Code Stop hook: when the Tutor's wording layer, guardrail or model access changed
  * since the last quick eval, run the quick eval subset and show its summary.
  * Skips silently when nothing relevant changed; skips with a note when there
  * is no API key.
@@ -10,15 +10,13 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const WATCHED = ["lib/agent", "lib/guardrails"];
+/** The Tutor's folders, and the shared files closest to its wording and checks. */
+const WATCHED = ["lib/agent", "lib/guardrails", "lib/model", "lib/session.ts", "lib/domain/readMath.ts", "lib/domain/plainText.ts"];
 const STAMP = ".claude/.last-quick-eval";
 
-function files(dir) {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return files(path);
-    return /\.ts$/.test(name) && !/\.test\.ts$/.test(name) ? [path] : [];
-  });
+function files(path) {
+  if (statSync(path).isDirectory()) return readdirSync(path).flatMap((name) => files(join(path, name)));
+  return /\.ts$/.test(path) && !/\.test\.ts$/.test(path) ? [path] : [];
 }
 
 const hash = createHash("sha256");

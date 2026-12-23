@@ -1,4 +1,4 @@
-import type { ModelPort } from "@/lib/agent/model";
+import type { ModelPort } from "@/lib/model/modelPort";
 
 /**
  * A rule-based stand-in for every model role, so the harness can run end to

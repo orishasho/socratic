@@ -1,4 +1,4 @@
-import type { MessageLabel } from "@/lib/agent/session";
+import type { MessageLabel } from "@/lib/session";
 
 /** Labelled Messages for the Message classification (`npm run eval -- classify`). None is from a real student. */
 export const MESSAGE_CASES: { label: MessageLabel; text: string }[] = [

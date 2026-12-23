@@ -1,6 +1,6 @@
-import type { DifficultyLevel, Problem } from "@/lib/agent/session";
+import type { DifficultyLevel, Problem } from "./problem";
 import { formatLinear } from "./equation";
-import { DEMO_PROBLEMS } from "./problems";
+import { DEMO_PROBLEMS } from "./demoProblems";
 
 /** Small deterministic PRNG (mulberry32), so a seed always yields the same Problem. */
 function rng(seed: number) {

@@ -17,7 +17,7 @@ Code owns the teaching flow; the model only writes the wording.
 ## Stack
 
 - Next.js 16 (App Router) + TypeScript, one app for UI and API routes. Its APIs may differ from what you remember: read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code. `next dev` writes a managed `AGENTS.md`; leave it alone and commit it. UI is Hebrew, `dir="rtl"`, gender-neutral address.
-- `@anthropic-ai/sdk` for model calls. Model names live only in `lib/config/models.ts`, selected by `MODEL_PROFILE` (`dev` = Haiku 5.5 everywhere; `report` = Sonnet 5.5 Tutor, Haiku 5.5 Simulated Students and classifier, Opus 5.5 judge).
+- `@anthropic-ai/sdk` for model calls. Model names live only in `lib/model/models.ts`, selected by `MODEL_PROFILE` (`dev` = Haiku 5.5 everywhere; `report` = Sonnet 5.5 Tutor, Haiku 5.5 Simulated Students and classifier, Opus 5.5 judge).
 - Math checking with `nerdamer` / `mathjs`; never ask the model whether math is correct.
 - Tests: Vitest. Eval scripts run with `tsx`.
 - Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
@@ -25,16 +25,21 @@ Code owns the teaching flow; the model only writes the wording.
 
 ## Layout
 
-- `lib/domain/` – pure domain logic (Problem generation, Step checking, next Step, Progress, Misconceptions). No LLM calls; fully unit-tested.
-- `lib/agent/` – the Tutor turn entry point (`takeTurn`), the teaching flow (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; no LLM calls), the model port, Message classification and the wording instructions.
-- `lib/guardrails/` – Answer Leak detection and Repair.
+Dependencies in `lib/` go one way: `agent` → `guardrails` → `session.ts` → `domain`. `model` is a shared base that imports none of them.
+
+- `lib/domain/` – pure domain logic (Problem generation, Step checking, next Step, Progress, Misconceptions, reading math from Hebrew text). No LLM calls; fully unit-tested.
+- `lib/session.ts` – the types shared by the layers above `domain`: the session state, the Student's input and the logged events.
+- `lib/agent/` – the Tutor turn entry point (`takeTurn`), the Teaching Decision (`teachingDecision.ts`: what code can decide, and the events and reply kind that follow), the teaching flow that makes it (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; neither calls an LLM), Message classification and the wording instructions. Tests of a whole Tutor turn, named after a behaviour rather than a module, are in `turn-tests/`.
+- `lib/guardrails/` – the Guardrail. `guardReply.ts` holds the order of the checks and the Repair loop; the checks themselves, the LLM checks (`llmChecks.ts`) and the fixed safe replies (`safeReplies.ts`) are next to it.
+- `lib/model/` – the model port (the only way to reach a language model), the Claude client, the model names and the scripted model for tests.
+- `lib/api/` – the access code check and the request schemas of the API routes.
 - `evals/` – Personas, Simulated Student, conversation runner, metrics, judge, CLI; results go to `evals/results/` (git-ignored).
 - `docs/build-log/` – dated entries: what broke, metric before, change, metric after. Add an entry whenever an eval reveals a failure.
 
 ## Working agreements
 
 - Domain logic is test-first (red → green → refactor).
-- After changing anything in `lib/agent/` or `lib/guardrails/`, the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
+- After changing anything in `lib/agent/`, `lib/guardrails/`, `lib/model/` or `lib/session.ts`, or how math is read from text (`lib/domain/readMath.ts`, `plainText.ts`), the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
 - Never put real student data anywhere. Transcripts in evals are synthetic or from the teacher role-playing.
 
 ## Agent skills

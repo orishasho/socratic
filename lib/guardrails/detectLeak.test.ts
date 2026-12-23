@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectLeak } from "./detectLeak";
-import { extractEquations } from "./readMath";
+import { extractEquations } from "@/lib/domain/readMath";
 
 const context = {
   solution: -12,

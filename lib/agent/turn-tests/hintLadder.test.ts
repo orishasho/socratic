@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SessionState, StudentInput } from "./session";
-import { startSession, takeTurn } from "./turn";
-import { scriptedModel } from "./testing/scriptedModel";
+import type { SessionState, StudentInput } from "@/lib/session";
+import { startSession, takeTurn } from "@/lib/agent/turn";
+import { scriptedModel } from "@/lib/model/scriptedModel";
 
 const problem = { id: "demo-2", equation: "3x+5=2x-7", difficulty: 2 as const };
 const stuck = { type: "message", text: "לא יודע" } as const;
