@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVALID_STEP_SAFE_REPLY, SAFE_REPLY, SOLVED_SAFE_REPLY, VALID_STEP_SAFE_REPLY } from "@/lib/guardrails/guardReply";
+import { INVALID_STEP_SAFE_REPLY, SAFE_REPLY, SOLVED_SAFE_REPLY, VALID_STEP_SAFE_REPLY } from "@/lib/guardrails/safeReplies";
 import type { StudentInput } from "@/lib/session";
 import { scriptedModel } from "@/lib/model/scriptedModel";
 import { startSession, takeTurn } from "@/lib/agent/turn";

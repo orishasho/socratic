@@ -16,7 +16,7 @@ import { classifyMessage } from "@/lib/agent/classifyMessage";
 import type { ModelPort, TranscriptEntry } from "@/lib/model/modelPort";
 import type { DifficultyLevel } from "@/lib/domain/problem";
 import { generateProblem } from "@/lib/domain/generator";
-import { contradictsVerdict, llmCheck } from "@/lib/guardrails/guardReply";
+import { contradictsVerdict, llmCheck } from "@/lib/guardrails/llmChecks";
 import { agreement, judgeContradiction, judgeConversation, judgePraise, stratifiedSample, teacherView, type TeacherRating } from "./judge";
 import { LEAK_CHECK_CASES } from "./leakCheckCases";
 import { MESSAGE_CASES } from "./messageCases";

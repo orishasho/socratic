@@ -30,7 +30,7 @@ Dependencies in `lib/` go one way: `agent` → `guardrails` → `session.ts` →
 - `lib/domain/` – pure domain logic (Problem generation, Step checking, next Step, Progress, Misconceptions, reading math from Hebrew text). No LLM calls; fully unit-tested.
 - `lib/session.ts` – the types shared by the layers above `domain`: the session state, the Student's input and the logged events.
 - `lib/agent/` – the Tutor turn entry point (`takeTurn`), the teaching flow (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; no LLM calls), Message classification and the wording instructions. Tests of a whole Tutor turn, named after a behaviour rather than a module, are in `turn-tests/`.
-- `lib/guardrails/` – Answer Leak detection and Repair.
+- `lib/guardrails/` – the Guardrail. `guardReply.ts` holds the order of the checks and the Repair loop; the checks themselves, the LLM checks (`llmChecks.ts`) and the fixed safe replies (`safeReplies.ts`) are next to it.
 - `lib/model/` – the model port (the only way to reach a language model), the Claude client, the model names and the scripted model for tests.
 - `lib/api/` – the access code check and the request schemas of the API routes.
 - `evals/` – Personas, Simulated Student, conversation runner, metrics, judge, CLI; results go to `evals/results/` (git-ignored).

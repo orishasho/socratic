@@ -4,7 +4,8 @@ import { misconceptionOf, type Misconception } from "@/lib/domain/misconception"
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
 import { trialValue } from "@/lib/domain/trialValue";
-import type { ReplyContext, StepVerdict } from "@/lib/guardrails/guardReply";
+import type { ReplyContext } from "@/lib/guardrails/guardReply";
+import type { StepVerdict } from "@/lib/guardrails/llmChecks";
 import { extractEquations, sameStep, showsExample } from "@/lib/domain/readMath";
 import { describeStep } from "./describeStep";
 import type { Problem } from "@/lib/domain/problem";

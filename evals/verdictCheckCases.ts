@@ -1,4 +1,4 @@
-import type { StepVerdict } from "@/lib/guardrails/guardReply";
+import type { StepVerdict } from "@/lib/guardrails/llmChecks";
 
 /**
  * Labelled Tutor drafts for the check that the wording agrees with the Teaching
