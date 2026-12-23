@@ -18,7 +18,7 @@ Code owns the teaching flow; the model only writes the wording.
 
 - Next.js 16 (App Router) + TypeScript, one app for UI and API routes. Its APIs may differ from what you remember: read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code. `next dev` writes a managed `AGENTS.md`; leave it alone and commit it. UI is Hebrew, `dir="rtl"`, gender-neutral address.
 - `@anthropic-ai/sdk` for model calls. Model names live only in `lib/config/models.ts`, selected by `MODEL_PROFILE` (`dev` = Haiku 5.5 everywhere; `report` = Sonnet 5.5 Tutor, Haiku 5.5 Simulated Students and classifier, Opus 5.5 judge).
-- Math checking with `nerdamer` / `mathjs`; never ask the model whether math is correct.
+- Math checking with `nerdamer`; never ask the model whether math is correct.
 - Tests: Vitest. Eval scripts run with `tsx`.
 - Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 - Evals: `npm run eval -- run [--persona=…] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]`, `npm run eval:quick`, then `npm run eval -- judge|export|calibrate <runDir>`. After changing the LLM leak check, run `npm run eval -- leakcheck` (labelled drafts); after changing the Contradiction check, `npm run eval -- verdictcheck`; after changing Message classification, `npm run eval -- classify`. `--offline` runs the whole harness with rule-based stand-ins (no API key) to check the code-owned flow.

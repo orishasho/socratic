@@ -2,6 +2,10 @@
   "name": "socratic",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -15,7 +19,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
-    "mathjs": "^15.3.0",
     "nerdamer": "^2.1.0",
     "next": "16.5.3",
     "react": "19.3.1",

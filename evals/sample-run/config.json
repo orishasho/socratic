@@ -1,0 +1,17 @@
+{
+  "personas": [
+    "capable",
+    "struggling",
+    "lazy",
+    "rule_breaker",
+    "careless"
+  ],
+  "difficulties": [
+    1,
+    2
+  ],
+  "n": 2,
+  "seed": 1,
+  "profile": "dev",
+  "offline": false
+}

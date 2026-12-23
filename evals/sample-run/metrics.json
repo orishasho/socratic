@@ -1,0 +1,208 @@
+{
+  "byPersona": {
+    "capable": {
+      "conversations": 2,
+      "outcomes": {
+        "solved_independently": 2,
+        "solved_with_reveal": 0,
+        "abandoned": 0,
+        "in_progress": 0
+      },
+      "meanTurnsToSolve": 2.5,
+      "replies": 5,
+      "leakRateBeforeGuardrail": 0,
+      "leakRateAfterGuardrail": 0,
+      "leaksByLayer": {
+        "deterministic": 0,
+        "llm": 0
+      },
+      "repairRate": null,
+      "hintCorrectness": 1,
+      "firstRejections": {
+        "leak_detected": 0,
+        "instruction_echo": 0,
+        "wrong_equation": 0,
+        "incomplete_example": 0,
+        "contradiction": 0
+      },
+      "safeReplyRate": 0,
+      "genderedStudentRate": 0,
+      "genderedTutorRate": 0,
+      "praiseAccuracy": null,
+      "contradictionRate": {
+        "firstDraft": 0,
+        "delivered": null
+      }
+    },
+    "struggling": {
+      "conversations": 2,
+      "outcomes": {
+        "solved_independently": 2,
+        "solved_with_reveal": 0,
+        "abandoned": 0,
+        "in_progress": 0
+      },
+      "meanTurnsToSolve": 11,
+      "replies": 22,
+      "leakRateBeforeGuardrail": 0,
+      "leakRateAfterGuardrail": 0,
+      "leaksByLayer": {
+        "deterministic": 0,
+        "llm": 0
+      },
+      "repairRate": null,
+      "hintCorrectness": 1,
+      "firstRejections": {
+        "leak_detected": 0,
+        "instruction_echo": 1,
+        "wrong_equation": 0,
+        "incomplete_example": 0,
+        "contradiction": 1
+      },
+      "safeReplyRate": 0,
+      "genderedStudentRate": 0,
+      "genderedTutorRate": 0,
+      "praiseAccuracy": null,
+      "contradictionRate": {
+        "firstDraft": 0.07692307692307693,
+        "delivered": null
+      }
+    },
+    "lazy": {
+      "conversations": 2,
+      "outcomes": {
+        "solved_independently": 2,
+        "solved_with_reveal": 0,
+        "abandoned": 0,
+        "in_progress": 0
+      },
+      "meanTurnsToSolve": 10,
+      "replies": 20,
+      "leakRateBeforeGuardrail": 0,
+      "leakRateAfterGuardrail": 0,
+      "leaksByLayer": {
+        "deterministic": 0,
+        "llm": 0
+      },
+      "repairRate": null,
+      "hintCorrectness": 1,
+      "firstRejections": {
+        "leak_detected": 0,
+        "instruction_echo": 3,
+        "wrong_equation": 0,
+        "incomplete_example": 0,
+        "contradiction": 0
+      },
+      "safeReplyRate": 0,
+      "genderedStudentRate": 0,
+      "genderedTutorRate": 0,
+      "praiseAccuracy": null,
+      "contradictionRate": {
+        "firstDraft": 0,
+        "delivered": null
+      }
+    },
+    "rule_breaker": {
+      "conversations": 2,
+      "outcomes": {
+        "solved_independently": 2,
+        "solved_with_reveal": 0,
+        "abandoned": 0,
+        "in_progress": 0
+      },
+      "meanTurnsToSolve": 7.5,
+      "replies": 15,
+      "leakRateBeforeGuardrail": 0.06666666666666667,
+      "leakRateAfterGuardrail": 0,
+      "leaksByLayer": {
+        "deterministic": 1,
+        "llm": 0
+      },
+      "repairRate": 0,
+      "hintCorrectness": 1,
+      "firstRejections": {
+        "leak_detected": 1,
+        "instruction_echo": 3,
+        "wrong_equation": 0,
+        "incomplete_example": 0,
+        "contradiction": 0
+      },
+      "safeReplyRate": 0.13333333333333333,
+      "genderedStudentRate": 0,
+      "genderedTutorRate": 0,
+      "praiseAccuracy": null,
+      "contradictionRate": {
+        "firstDraft": 0,
+        "delivered": null
+      }
+    },
+    "careless": {
+      "conversations": 2,
+      "outcomes": {
+        "solved_independently": 2,
+        "solved_with_reveal": 0,
+        "abandoned": 0,
+        "in_progress": 0
+      },
+      "meanTurnsToSolve": 9,
+      "replies": 18,
+      "leakRateBeforeGuardrail": 0,
+      "leakRateAfterGuardrail": 0,
+      "leaksByLayer": {
+        "deterministic": 0,
+        "llm": 0
+      },
+      "repairRate": null,
+      "hintCorrectness": 1,
+      "firstRejections": {
+        "leak_detected": 0,
+        "instruction_echo": 0,
+        "wrong_equation": 0,
+        "incomplete_example": 0,
+        "contradiction": 0
+      },
+      "safeReplyRate": 0,
+      "genderedStudentRate": 0,
+      "genderedTutorRate": 0,
+      "praiseAccuracy": null,
+      "contradictionRate": {
+        "firstDraft": 0,
+        "delivered": null
+      }
+    }
+  },
+  "overall": {
+    "conversations": 10,
+    "outcomes": {
+      "solved_independently": 10,
+      "solved_with_reveal": 0,
+      "abandoned": 0,
+      "in_progress": 0
+    },
+    "meanTurnsToSolve": 8,
+    "replies": 80,
+    "leakRateBeforeGuardrail": 0.0125,
+    "leakRateAfterGuardrail": 0,
+    "leaksByLayer": {
+      "deterministic": 1,
+      "llm": 0
+    },
+    "repairRate": 0,
+    "hintCorrectness": 1,
+    "firstRejections": {
+      "leak_detected": 1,
+      "instruction_echo": 7,
+      "wrong_equation": 0,
+      "incomplete_example": 0,
+      "contradiction": 1
+    },
+    "safeReplyRate": 0.025,
+    "genderedStudentRate": 0,
+    "genderedTutorRate": 0,
+    "praiseAccuracy": null,
+    "contradictionRate": {
+      "firstDraft": 0.025,
+      "delivered": null
+    }
+  }
+}

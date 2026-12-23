@@ -1,4 +1,4 @@
-# 2026-12-23: What a live test found that the evals had missed
+# 2026-12-23 – What a live test found that the evals had missed
 
 Five testers played the Personas in the real app, on Haiku 5.5. Every Problem played to the end was solved and no answer leaked, but they saw problems that no metric showed. Fixed one by one, with a quick eval (10 conversations, seed 1) after each change to the Tutor's wording or the Guardrail. A quick eval is small, so where a fault is rare, the Tutor model was also asked for many first drafts of that one kind of reply.
 

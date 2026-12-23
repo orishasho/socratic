@@ -4,9 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A fixed Misconception catalogue exists
-- [ ] Invalid Steps are matched deterministically where possible, otherwise labelled unknown
-- [ ] The label is logged as an event and never appears in the Student-facing reply
-- [ ] Tests cover one example per Misconception and an unknown case
+- [x] A fixed Misconception catalogue exists
+- [x] Invalid Steps are matched deterministically where possible, otherwise labelled unknown
+- [x] The label is logged as an event and never appears in the Student-facing reply
+- [x] Tests cover one example per Misconception and an unknown case
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met.

@@ -4,9 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The page asks for the access code before starting; the API route rejects requests without a valid code
-- [ ] The code is read from the environment; nothing secret is committed
-- [ ] The README's running-locally and deploy notes mention the code and the API key setup
-- [ ] Production build passes
+- [x] The page asks for the access code before starting; the API route rejects requests without a valid code
+- [x] The code is read from the environment; nothing secret is committed
+- [x] The README's running-locally and deploy notes mention the code and the API key setup
+- [x] Production build passes
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met. The app is ready to deploy, but no live demo has been deployed.

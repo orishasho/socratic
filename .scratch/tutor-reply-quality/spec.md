@@ -1,6 +1,6 @@
 # Spec: Tutor Reply Quality
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -146,3 +146,8 @@ Targets on the 20-conversation set (`dev` profile):
 - Run the `report` profile once before the wording work. If Sonnet 5.5 rarely uses gendered forms, that part may not be worth building. That run costs more than the `dev` ones.
 - Simulated Students vary between runs, so small differences on 10–20 conversations are noise.
 - Source: the build log entry of 2026-12-22 and the evals behind it.
+
+## Comments
+
+- Checked on 2026-12-23. Built, except the rewrite of a gendered draft: the instruction alone brought the rate to 0.6%, under the 2% target (see the build log on gender-neutral wording). Without a rewrite there is no "gendered wording" rejection to count, and no before and after rate.
+- Praise accuracy still has no target.
