@@ -18,6 +18,8 @@ export type TurnRecord = {
   equationsIncorrect: number;
   /** The judge's verdict on praise for a Step that code could describe; set by the judge command. */
   praise?: PraiseVerdict;
+  /** The judge's answer: the delivered reply disagrees with what code decided about the Step. Set by the judge command. */
+  contradicts?: boolean;
 };
 
 export type Conversation = {

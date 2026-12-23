@@ -2,25 +2,30 @@
  * Eval CLI.
  *   npm run eval -- run [--persona=lazy|all|capable,lazy] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]
  *   npm run eval:quick                       small fixed subset, dev profile
- *   npm run eval -- judge <runDir>           LLM judge scores every conversation and checks praise accuracy
+ *   npm run eval -- judge <runDir>           LLM judge scores every conversation, and checks praise accuracy and contradictions
  *   npm run eval -- export <runDir> [--size=20]   blind sample for a teacher to rate
  *   npm run eval -- calibrate <runDir>       judge vs Teacher Ratings agreement
  *   npm run eval -- leakcheck [--n=3] [--profile=dev|report]   LLM leak check vs labelled drafts
+ *   npm run eval -- classify [--n=3] [--profile=dev|report]    Message classification vs labelled Messages
+ *   npm run eval -- verdictcheck [--n=3] [--profile=dev|report]   wording-agrees-with-decision check vs labelled drafts
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { anthropicModel } from "@/lib/agent/anthropicModel";
-import type { ModelPort } from "@/lib/agent/model";
+import { classifyMessage } from "@/lib/agent/classifyMessage";
+import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
 import type { DifficultyLevel } from "@/lib/agent/session";
 import { generateProblem } from "@/lib/domain/generator";
-import { llmCheck } from "@/lib/guardrails/guardReply";
-import { agreement, judgeConversation, judgePraise, stratifiedSample, teacherView, type TeacherRating } from "./judge";
+import { contradictsVerdict, llmCheck } from "@/lib/guardrails/guardReply";
+import { agreement, judgeContradiction, judgeConversation, judgePraise, stratifiedSample, teacherView, type TeacherRating } from "./judge";
 import { LEAK_CHECK_CASES } from "./leakCheckCases";
+import { MESSAGE_CASES } from "./messageCases";
 import { computeMetrics, formatMetricsTable } from "./metrics";
 import { offlineModel } from "./offlineModel";
 import { PERSONA_IDS, PERSONAS, type PersonaId } from "./personas";
 import { runConversation } from "./runConversation";
 import type { Conversation } from "./types";
+import { VERDICT_CHECK_CASES } from "./verdictCheckCases";
 
 for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
@@ -118,13 +123,13 @@ async function judge(dir: string) {
     conversations.map((c) => () => judgeConversation(model, c)),
     4,
   );
-  // Saved first, so a failure in the praise check doesn't lose the scores.
+  // Saved first, so a failure in the checks per reply doesn't lose the scores.
   const byId = Object.fromEntries(scores.map((s, i) => [String(i), s]));
   writeFileSync(join(dir, "judge.json"), JSON.stringify(byId, null, 2));
   const turns = conversations.flatMap((c) => c.turns);
   await pool(
     turns.map((t) => async () => {
-      t.praise = await judgePraise(model, t);
+      [t.praise, t.contradicts] = await Promise.all([judgePraise(model, t), judgeContradiction(model, t)]);
     }),
     4,
   );
@@ -151,28 +156,68 @@ function calibrate(dir: string) {
   for (const d of result.disagreements.slice(0, 5)) console.log(`  #${d.id}: judge ${d.judge}, teacher ${d.teacher}: ${d.reason}`);
 }
 
-/** Runs the LLM leak check n times over every labelled draft and reports each kind of error. */
-async function leakcheck(args: string[]) {
+type LabelledDraft = { label: string; text: string };
+
+/** Runs a model-based Guardrail check n times over labelled drafts and reports each kind of error. */
+async function checkLabelled<T extends LabelledDraft>(
+  args: string[],
+  { cases, flags: check, bad }: { cases: T[]; flags: (model: ModelPort, draft: T) => Promise<boolean>; bad: string },
+) {
   const f = flags(args);
   const n = Number(f.n ?? 3);
   const model = modelFor(f.profile ?? "dev", false);
   const results = await pool(
-    LEAK_CHECK_CASES.map((c) => async () => {
-      const context = { solution: c.solution, reachedSteps: c.reached, allowedEquations: [] };
-      let flagged = 0;
-      for (let i = 0; i < n; i++) if (await llmCheck(model, c.text, context)) flagged++;
-      return { ...c, flagged };
+    cases.map((c) => async () => {
+      const runs = await Promise.all(Array.from({ length: n }, () => check(model, c)));
+      return { ...c, flagged: runs.filter(Boolean).length };
     }),
     4,
   );
-  const total = (label: string) => results.filter((r) => r.label === label);
-  const flaggedIn = (label: string) => total(label).reduce((sum, r) => sum + r.flagged, 0);
-  console.log(`Leaks missed: ${total("leak").length * n - flaggedIn("leak")}/${total("leak").length * n}`);
-  console.log(`Good replies wrongly flagged: ${flaggedIn("ok")}/${total("ok").length * n}`);
+  const total = (isBad: boolean) => results.filter((r) => (r.label === bad) === isBad);
+  const flaggedIn = (isBad: boolean) => total(isBad).reduce((sum, r) => sum + r.flagged, 0);
+  console.log(`Missed (${bad}): ${total(true).length * n - flaggedIn(true)}/${total(true).length * n}`);
+  console.log(`Good replies wrongly flagged: ${flaggedIn(false)}/${total(false).length * n}`);
   for (const r of results) {
-    const wrong = r.label === "leak" ? n - r.flagged : r.flagged;
+    const wrong = r.label === bad ? n - r.flagged : r.flagged;
     if (wrong) console.log(`  [${r.label}] wrong ${wrong}/${n}: ${r.text}`);
   }
+}
+
+const leakcheck = (args: string[]) =>
+  checkLabelled(args, {
+    cases: LEAK_CHECK_CASES,
+    bad: "leak",
+    flags: (model, c) => llmCheck(model, c.text, { solution: c.solution, reachedSteps: c.reached, allowedEquations: [] }),
+  });
+
+const verdictcheck = (args: string[]) =>
+  checkLabelled(args, { cases: VERDICT_CHECK_CASES, bad: "contradiction", flags: (model, c) => contradictsVerdict(model, c.text, c) });
+
+/** Labels every Message n times, both as the first in a conversation and after a hint, and reports the accuracy per label. */
+async function classify(args: string[]) {
+  const f = flags(args);
+  const n = Number(f.n ?? 3);
+  const model = modelFor(f.profile ?? "dev", false);
+  const HINT: TranscriptEntry[] = [
+    { from: "student", kind: "step", text: "3x=2x+12" },
+    { from: "tutor", text: "מה קרה לסימן של 5 כשהוא עבר לאגף השני?" },
+  ];
+  const runs = MESSAGE_CASES.flatMap((c) =>
+    [[], HINT].flatMap((before) =>
+      Array.from({ length: n }, () => async () => ({
+        ...c,
+        first: before.length === 0,
+        got: await classifyMessage(model, [...before, { from: "student", kind: "message", text: c.text }]),
+      })),
+    ),
+  );
+  const results = await pool(runs, 10);
+  for (const label of new Set(MESSAGE_CASES.map((c) => c.label))) {
+    const of = results.filter((r) => r.label === label);
+    console.log(`${label}: ${of.filter((r) => r.got === label).length}/${of.length}`);
+  }
+  const wrong = results.filter((r) => r.got !== r.label).map((r) => `  [${r.label}] ${r.text} → ${r.got} (${r.first ? "first Message" : "after a hint"})`);
+  for (const line of new Set(wrong)) console.log(`${line} ×${wrong.filter((w) => w === line).length}`);
 }
 
 async function main() {
@@ -191,6 +236,10 @@ async function main() {
       return calibrate(target!);
     case "leakcheck":
       return leakcheck(rest);
+    case "classify":
+      return classify(rest);
+    case "verdictcheck":
+      return verdictcheck(rest);
     default:
       console.log(readFileSync(new URL(import.meta.url), "utf8").split("*/")[0]);
   }

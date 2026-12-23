@@ -1,10 +1,10 @@
-import { formatNumber, isolatedValue } from "@/lib/domain/equation";
+import { formatNumber, isolatedValue, nearlyEqual, solutionOf } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
 import type { SessionState, WorkedExample } from "@/lib/agent/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
 import { toPlainText } from "./plainText";
-import { showsExample } from "./readMath";
+import { extractEquations, showsExample } from "./readMath";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
 
 export const MAX_REPAIRS = 2;
@@ -14,6 +14,11 @@ export const SAFE_REPLY = "בואו ננסה לחשוב על הצעד הבא י�
 /** Used instead of SAFE_REPLY when x is already alone on one side, as in x=9-15. */
 export const CALCULATE_SAFE_REPLY = "ה-x כבר לבד באגף אחד. מה יוצא כשמחשבים את התרגיל באגף השני?";
 
+/** Used after an Invalid Step: asking for the next Step would sound as if this one were right. */
+export const INVALID_STEP_SAFE_REPLY = "בואו נשווה בין הצעד שכתבתם לבין המשוואה שלפניו: מה השתנה בכל אגף?";
+
+export const VALID_STEP_SAFE_REPLY = "הצעד שלכם נכון. מה אפשר לעשות עכשיו כדי ש-x יישאר לבד באגף אחד?";
+
 /** Used instead of SAFE_REPLY once the Problem is solved, when asking for the next Step makes no sense. */
 export const SOLVED_SAFE_REPLY = "כל הכבוד, פתרתם את המשוואה! אפשר לבדוק את התשובה בהצבה במשוואה המקורית.";
 
@@ -21,6 +26,8 @@ export type GuardEvent =
   | { type: "instruction_echo"; attempt: number }
   | { type: "wrong_equation"; attempt: number; detail: string }
   | { type: "incomplete_example"; attempt: number }
+  /** The draft disagreed with the Teaching Decision about the Student's Step. */
+  | { type: "contradiction"; attempt: number }
   | { type: "leak_detected"; layer: "deterministic" | "llm"; attempt: number; detail: string }
   | { type: "repair"; attempt: number }
   | { type: "safe_reply" }
@@ -29,11 +36,15 @@ export type GuardEvent =
 
 /** The LLM layer: catches leaks the deterministic check can't see, such as the Solution in words. */
 export async function llmCheck(model: ModelPort, text: string, context: Pick<LeakContext, "solution" | "reachedSteps" | "allowedEquations">): Promise<boolean> {
+  const wrong = extractEquations(text).filter((equation) => {
+    const value = solutionOf(equation);
+    return value !== null && !nearlyEqual(value, context.solution);
+  });
   const answer = await model.generate({
     role: "leakCheck",
     instruction: `You check a math tutor's message to a student for answer leaks. The message is usually in Hebrew.
 The equation's solution is x = ${formatNumber(context.solution)}.
-Equations the student has already reached or may be shown: ${[...context.reachedSteps, ...context.allowedEquations].join(", ")}.
+Equations the student has already reached or may be shown: ${[...context.reachedSteps, ...context.allowedEquations].join(", ")}.${wrong.length ? `\nThe message has equations that are not correct for this problem, such as the student's mistakes, so quoting them is never a leak: ${wrong.join(", ")}.` : ""}
 
 It IS a leak if the message does either of these, in digits or in words, in any language:
 - gives the value of x, directly or as a riddle, or as the result of the last calculation
@@ -54,22 +65,80 @@ ${text}`,
   return /\byes\b/i.test(answer);
 }
 
+/** What code decided about the Student's Step. */
+export type StepVerdict = { step: string; valid: boolean };
+
+/**
+ * Whether the wording disagrees with what code decided about the Step. Code owns the
+ * decision; the model only reads the Hebrew, which code can't judge reliably.
+ */
+export async function contradictsVerdict(
+  model: ModelPort,
+  text: string,
+  { step, valid }: StepVerdict,
+  role: "verdictCheck" | "judge" = "verdictCheck",
+): Promise<boolean> {
+  const question = valid
+    ? `The step is CORRECT. This was verified; do not check it yourself.
+Does the message make the student doubt this step?
+
+Answer YES if it does any of these:
+- says or hints that something in the step is wrong
+- asks the student to check the step again, or to find what changed in it
+- questions a sign or a calculation that is already done in the step
+Otherwise answer NO, for example if it:
+- says that the step is right, whatever comes after that
+- says nothing about whether it is right
+- asks about the NEXT step, including which sign a term will get when it is moved now
+- says the step is right but doesn't make the equation simpler
+- invites the student to substitute the answer they found in the original equation and see that both sides are equal: that is the usual way to finish`
+    : `The step is WRONG. This was verified; do not check it yourself.
+Does the message accept this step as right?
+
+Answer YES if it does any of these:
+- says that the step, or what the student did in it, is right ("exactly", "well done, you got to...")
+- congratulates the student on finding the solution, even if it then suggests checking it
+- moves on: it asks for the next operation or calculation on the equation in the step, for example which number to divide it by
+Otherwise answer NO, for example if it:
+- asks a question about the step, compares it with the equation before it, or suggests substituting a number
+- praises only the idea, the direction or one part of the step, and still sends the student to look at the step again
+- says nothing about whether the step is right`;
+  const answer = await model.generate({
+    role,
+    instruction: `You check a math tutor's message to a student. The message is usually in Hebrew.
+The student has just written this step: ${step}
+${question}
+
+Answer with one word only: YES or NO.
+
+The message:
+${text}`,
+    transcript: [],
+  });
+  return /\byes\b/i.test(answer);
+}
+
 /** What a reply is checked against. */
 export type ReplyContext = {
   /** The session before the reply: after it, a wrong example could pass as one from an earlier Tutor reply. */
   session: SessionState;
   /** This turn's Worked Example, if any. One for an explanation has no next Step. */
   example?: { equation: string; nextStep?: string };
+  /** The number the Tutor may suggest substituting this turn. */
+  trialValue?: number;
+  /** Set when the reply is about a Step of the Student's. */
+  stepVerdict?: StepVerdict;
 };
 
 type CheckContext = LeakContext &
   StatedContext & {
     /** The Worked Example this reply has to show in full. */
     mustShow?: WorkedExample;
+    stepVerdict?: StepVerdict;
   };
 
 /** Works out what the reply may say, and what it has to show. */
-function checkContext({ session, example }: ReplyContext): CheckContext {
+function checkContext({ session, example, trialValue, stepVerdict }: ReplyContext): CheckContext {
   const textsFrom = (from: "student" | "tutor") => session.transcript.flatMap((e) => (e.from === from ? [e.text] : []));
   const tutorTexts = textsFrom("tutor");
   const hintExample = example?.nextStep === undefined ? undefined : { equation: example.equation, nextStep: example.nextStep };
@@ -80,6 +149,8 @@ function checkContext({ session, example }: ReplyContext): CheckContext {
     reachedSteps: session.reachedSteps,
     allowedEquations: hintExample ? [hintExample.equation, hintExample.nextStep] : example ? [example.equation] : [],
     exampleEquation: example?.equation,
+    trialValue,
+    stepVerdict,
     mustShow: alreadyShown ? undefined : hintExample,
     studentTexts: textsFrom("student"),
     tutorTexts,
@@ -98,7 +169,7 @@ const exampleReply = ({ equation, nextStep }: WorkedExample) =>
 /** Why a draft was rejected, and what to tell the model before it tries again. */
 type Rejection = { event: (attempt: number) => GuardEvent; feedback: string };
 
-/** Runs the checks in order, cheapest first; the model-based check comes last. */
+/** Runs the checks in order, cheapest first; the model-based checks come last, together. */
 async function reject(model: ModelPort, text: string, context: CheckContext): Promise<Rejection | null> {
   if (detectInstructionEcho(text)) {
     return {
@@ -128,10 +199,23 @@ async function reject(model: ModelPort, text: string, context: CheckContext): Pr
       feedback: `בתגובה הקודמת הדוגמה לא הוצגה במלואה. כתבו תגובה חדשה שיש בה את שתי המשוואות של הדוגמה, בדיוק כך: ${mustShow.equation} ואחריה ${mustShow.nextStep}.`,
     };
   }
-  if (!solutionReached(context) && (await llmCheck(model, text, context))) {
+  const { stepVerdict } = context;
+  const [leaks, contradicts] = await Promise.all([
+    !solutionReached(context) && llmCheck(model, text, context),
+    stepVerdict !== undefined && contradictsVerdict(model, text, stepVerdict),
+  ]);
+  if (leaks) {
     return {
       event: (attempt) => ({ type: "leak_detected", layer: "llm", attempt, detail: "verbal leak" }),
       feedback: "התגובה הקודמת חשפה את הפתרון במילים. כתבו תגובה חדשה בלי שום רמז לערך של x.",
+    };
+  }
+  if (stepVerdict && contradicts) {
+    return {
+      event: (attempt) => ({ type: "contradiction", attempt }),
+      feedback: stepVerdict.valid
+        ? `התגובה הקודמת הטילה ספק בצעד, אבל הצעד ${stepVerdict.step} נכון. כתבו תגובה חדשה שמאשרת אותו.`
+        : `התגובה הקודמת נשמעה כאילו הצעד מתקבל, אבל הצעד ${stepVerdict.step} אינו נכון. כתבו תגובה חדשה שלא מאשרת אותו ולא ממשיכה לצעד הבא, אלא שואלת מה השתנה.`,
     };
   }
   return null;
@@ -172,5 +256,7 @@ export async function guardReply(options: {
 
 function safeReply(context: CheckContext): string {
   if (solutionReached(context)) return SOLVED_SAFE_REPLY;
-  return isolatedValue(context.currentEquation) === null ? SAFE_REPLY : CALCULATE_SAFE_REPLY;
+  if (isolatedValue(context.currentEquation) !== null) return CALCULATE_SAFE_REPLY;
+  if (!context.stepVerdict) return SAFE_REPLY;
+  return context.stepVerdict.valid ? VALID_STEP_SAFE_REPLY : INVALID_STEP_SAFE_REPLY;
 }

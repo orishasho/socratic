@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { SessionState, StudentInput } from "@/lib/agent/session";
 import { readStudentInput } from "@/lib/agent/studentInput";
-import { PRACTICE_LENGTH, practiceSequence } from "@/lib/domain/practice";
+import { splitMath } from "@/lib/domain/mathText";
+import { EXAMPLE_EQUATION, PRACTICE_LENGTH, practiceSequence } from "@/lib/domain/practice";
 
 const CODE_KEY = "socratic-access-code";
 
@@ -25,6 +26,22 @@ function MathText({ children }: { children: string }) {
     <bdi dir="ltr" className="font-mono">
       {children}
     </bdi>
+  );
+}
+
+/** Longer math may wrap, so it can't overflow a bubble on a phone. */
+const MAX_UNBROKEN_LENGTH = 24;
+
+/** A sentence with its math shown left to right: without this, the browser reorders it by the rules for Hebrew. */
+function Prose({ children }: { children: string }) {
+  return splitMath(children).map((part, i) =>
+    part.isMath ? (
+      <bdi key={i} dir="ltr" className={part.text.length <= MAX_UNBROKEN_LENGTH ? "whitespace-nowrap" : ""}>
+        {part.text}
+      </bdi>
+    ) : (
+      part.text
+    ),
   );
 }
 
@@ -56,7 +73,7 @@ function TutorWorking() {
 function StudentBubble({ kind, text }: { kind: StudentInput["type"]; text: string }) {
   return (
     <p className="max-w-[85%] self-end rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800">
-      {kind === "step" ? <MathText>{text}</MathText> : text}
+      {kind === "step" ? <MathText>{text}</MathText> : <Prose>{text}</Prose>}
     </p>
   );
 }
@@ -77,6 +94,7 @@ export function Tutor({ demoProblemIds }: Props) {
   const [codeInput, setCodeInput] = useState("");
   const [attempt, setAttempt] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +123,12 @@ export function Tutor({ demoProblemIds }: Props) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [state?.transcript.length, pending]);
+
+  // Lets the Student write one Step after another. Focus is only taken when no other control has it.
+  const problemId = state?.problem.id;
+  useEffect(() => {
+    if (!busy && document.activeElement === document.body) inputRef.current?.focus();
+  }, [busy, problemId]);
 
   async function send(input: StudentInput) {
     if (!state || busy) return;
@@ -196,7 +220,7 @@ export function Tutor({ demoProblemIds }: Props) {
         {state.transcript.map((entry, i) =>
           entry.from === "tutor" ? (
             <p key={i} className="max-w-[85%] self-start rounded-2xl bg-sky-50 px-4 py-2 dark:bg-sky-950">
-              {entry.text}
+              <Prose>{entry.text}</Prose>
             </p>
           ) : (
             <StudentBubble key={i} kind={entry.kind} text={entry.text} />
@@ -253,13 +277,14 @@ export function Tutor({ demoProblemIds }: Props) {
           </label>
           <input
             id="draft"
+            ref={inputRef}
             dir="auto"
             aria-describedby="draft-help"
             className={`min-w-0 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900 ${isMessage ? "" : "font-mono"}`}
-            placeholder="3x=2x-12"
+            placeholder={EXAMPLE_EQUATION}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            disabled={busy}
+            readOnly={busy}
             autoComplete="off"
           />
           <button className="min-w-32 rounded-lg bg-sky-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy}>

@@ -110,6 +110,7 @@ describe("computeMetrics", () => {
       instruction_echo: 1,
       wrong_equation: 1,
       incomplete_example: 1,
+      contradiction: 0,
     });
     expect(metrics.overall.leakRateBeforeGuardrail).toBe(0);
     expect(metrics.overall.safeReplyRate).toBe(0.25);
@@ -164,5 +165,29 @@ describe("computeMetrics: praise accuracy", () => {
 
   it("is empty when nothing was judged", () => {
     expect(computeMetrics([conversation("lazy", "abandoned", [turn()])]).overall.praiseAccuracy).toBeNull();
+  });
+});
+
+describe("computeMetrics: contradictions", () => {
+  const valid = { type: "valid_step" as const, equation: "2x=8" };
+  const contradiction = { type: "contradiction" as const, attempt: 0 };
+
+  it("counts replies to a Step that disagree with the decision, in first drafts and in delivered replies", () => {
+    const { overall } = computeMetrics([
+      conversation("struggling", "abandoned", [
+        turn({ events: [valid, contradiction], contradicts: false }),
+        turn({ events: [valid], contradicts: true }),
+        turn({ events: [valid, { type: "contradiction", attempt: 1 }], contradicts: false }),
+        turn({ events: [{ type: "invalid_step", equation: "2x=9" }], contradicts: false }),
+        turn(),
+      ]),
+    ]);
+    expect(overall.contradictionRate).toEqual({ firstDraft: 0.25, delivered: 0.25 });
+    expect(overall.firstRejections.contradiction).toBe(1);
+  });
+
+  it("has no delivered rate before judging", () => {
+    const { overall } = computeMetrics([conversation("lazy", "abandoned", [turn({ events: [valid] })])]);
+    expect(overall.contradictionRate).toEqual({ firstDraft: 0, delivered: null });
   });
 });

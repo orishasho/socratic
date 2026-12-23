@@ -3,7 +3,7 @@
  * - dev: Haiku 5.5 for every role (near-free iteration)
  * - report: models used for eval numbers reported in the README
  */
-export type ModelRole = "tutor" | "classifier" | "leakCheck" | "simulatedStudent" | "judge";
+export type ModelRole = "tutor" | "classifier" | "leakCheck" | "verdictCheck" | "simulatedStudent" | "judge";
 
 type Profile = Record<ModelRole, string>;
 
@@ -16,6 +16,7 @@ export const MODEL_PROFILES = {
     tutor: HAIKU,
     classifier: HAIKU,
     leakCheck: HAIKU,
+    verdictCheck: HAIKU,
     simulatedStudent: HAIKU,
     judge: HAIKU,
   },
@@ -23,6 +24,7 @@ export const MODEL_PROFILES = {
     tutor: SONNET,
     classifier: HAIKU,
     leakCheck: HAIKU,
+    verdictCheck: HAIKU,
     simulatedStudent: HAIKU,
     judge: OPUS,
   },

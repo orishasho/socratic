@@ -3,7 +3,8 @@ import { explanationExample, nextStep, similarEquation, techniqueFor, type Techn
 import { misconceptionOf, type Misconception } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
-import type { ReplyContext } from "@/lib/guardrails/guardReply";
+import { trialValue } from "@/lib/domain/trialValue";
+import type { ReplyContext, StepVerdict } from "@/lib/guardrails/guardReply";
 import { extractEquations, sameStep, showsExample } from "@/lib/guardrails/readMath";
 import { describeStep } from "./describeStep";
 import type { HintLevel, MessageLabel, Outcome, Problem, SessionState, TutorEvent, WorkedExample } from "./session";
@@ -38,7 +39,8 @@ type Happened =
   | { happened: "solved"; step: string; description?: string; outcome: Outcome }
   /** `description` says what the Student did in a Valid Step. Missing when code doesn't recognize it, or on a Reveal, which is about another Step. */
   | { happened: "detour"; step: string; description?: string; help: Help }
-  | { happened: "invalid_step"; step: string; misconception: Misconception; help: Help }
+  /** `trialValue`: the number whose substitution shows that the Step changed the equation, if there is an easy one. */
+  | { happened: "invalid_step"; step: string; misconception: Misconception; trialValue?: number; help: Help }
   | { happened: "unreadable_step"; text: string }
   | { happened: "question"; example: string }
   | { happened: "off_topic" }
@@ -95,7 +97,10 @@ function decideStep(session: SessionState, text: string): Decided {
   const step = read.equation;
   if (read.kind === "invalid") {
     const { session: next, help } = helpWith(session);
-    return { session: next, decision: { happened: "invalid_step", equation, step, misconception: misconceptionOf(equation, step), help } };
+    return {
+      session: next,
+      decision: { happened: "invalid_step", equation, step, misconception: misconceptionOf(equation, step), trialValue: trialValue(equation, step), help },
+    };
   }
 
   const reached = reach(session, step);
@@ -268,4 +273,16 @@ export function replyKindOf(decision: TeachingDecision): ReplyKind {
 export function exampleOf(decision: TeachingDecision): ReplyContext["example"] {
   if (decision.happened === "question") return { equation: decision.example };
   return "help" in decision && decision.help.type === "hint" ? decision.help.example : undefined;
+}
+
+/** The number the Tutor may suggest substituting this turn. */
+export function trialValueOf(decision: TeachingDecision): number | undefined {
+  return decision.happened === "invalid_step" ? decision.trialValue : undefined;
+}
+
+/** What code decided about the Step this turn is about, read from its events so the evals can use it too. None on a Reveal, which is about another Step. */
+export function stepVerdictOf(events: TutorEvent[]): StepVerdict | undefined {
+  if (events.some((e) => e.type === "reveal")) return undefined;
+  for (const e of events) if (e.type === "valid_step" || e.type === "invalid_step") return { step: e.equation, valid: e.type === "valid_step" };
+  return undefined;
 }

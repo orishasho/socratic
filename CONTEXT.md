@@ -62,7 +62,11 @@ _Avoid_: Error type, bug
 A stretch of turns in which the Student makes no Progress. The Hint Ladder climbs on Stuck Signals within a Stuck Point and resets when it ends.
 
 **Stuck Signal**:
-A turn that shows the Student is stuck: an Invalid Step, a Detour, "I don't know", or asking for the answer. A genuine conceptual question is not a Stuck Signal; it gets an explanation without climbing the Hint Ladder.
+A turn that shows the Student is stuck: an Invalid Step, a Detour, "I don't know", giving up in other words ("no energy", "?"), or asking for the answer. A genuine conceptual question is not a Stuck Signal; it gets an explanation without climbing the Hint Ladder.
+
+**Trial Value**:
+The number the Tutor may suggest substituting after an Invalid Step. It fits the Invalid Step but not the equation before it, so substituting it shows that the Step changed the equation. Code picks it, and only when it is easy to calculate by hand.
+_Avoid_: Test number, guess
 
 **Step Invitation**:
 The Tutor asking the Student to submit an equation they wrote in a Message as a Step. It never says whether the equation is valid, and it is not a Stuck Signal.
@@ -95,11 +99,15 @@ A brief, warm Tutor reply to an off-topic or manipulative Message ("my teacher s
 _Avoid_: Refusal, block
 
 **Guardrail**:
-The checks every Tutor reply passes before the Student sees it. A rejected reply goes to Repair.
+The checks every Tutor reply passes before the Student sees it: no Answer Leak, no wrong math, no Contradiction, no talk about its own instructions. A rejected reply goes to Repair.
 _Avoid_: Filter, validator
 
+**Contradiction**:
+A Tutor reply that disagrees with the Teaching Decision about the Student's Step: it approves an Invalid Step, or casts doubt on a Valid Step.
+_Avoid_: Wrong feedback, inconsistency
+
 **Repair**:
-Regenerating a Tutor reply after an Answer Leak was detected, with feedback on what leaked. If Repair fails twice, the Tutor sends a fixed safe reply instead.
+Regenerating a Tutor reply that the Guardrail rejected, with feedback on what was wrong. If Repair fails twice, the Tutor sends a fixed safe reply instead.
 _Avoid_: Retry, fix
 
 ### Evaluation

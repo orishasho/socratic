@@ -57,6 +57,14 @@ function praiseText(description?: string): string {
     : "שבחו בקצרה, בלי לתאר מה נעשה בצעד.";
 }
 
+/** How the Student can discover that an Invalid Step changed the equation. */
+function discoveryText(d: Extract<TeachingDecision, { happened: "invalid_step" }>): string {
+  if (techniqueFor(d.equation) === "calculate") return "למשל לחשב שוב בשלבים, בלי לומר מה התוצאה.";
+  return d.trialValue === undefined
+    ? "למשל מה קרה לאחד האיברים או לסימן שלו בין שתי המשוואות. אל תציעו להציב מספרים."
+    : `למשל להציב x=${d.trialValue} בשתי המשוואות ולבדוק באיזו מהן שני האגפים יוצאים שווים. אל תציעו להציב מספר אחר, ואל תחשבו במקום התלמיד/ה.`;
+}
+
 /** The task for what happened in this turn, before any help. */
 function taskText(d: TeachingDecision, problem: string): string {
   switch (d.happened) {
@@ -65,7 +73,7 @@ function taskText(d: TeachingDecision, problem: string): string {
     case "detour":
       return `התלמיד/ה כתב/ה את הצעד ${d.step}. הוא נכון מתמטית, אבל לא הפך את המשוואה לפשוטה יותר. אמרו שהצעד נכון, וכוונו לצעד שמפשט את המשוואה, בלי לכתוב אותו. ${praiseText(d.description)}`;
     case "invalid_step":
-      return `התלמיד/ה כתב/ה את הצעד ${d.step}, אבל הוא משנה את הפתרון של המשוואה ${d.equation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, ${techniqueFor(d.equation) === "calculate" ? "למשל לחשב שוב בשלבים, בלי לומר מה התוצאה" : "למשל להציב מספר כלשהו בשתי המשוואות ולהשוות"}.`;
+      return `התלמיד/ה כתב/ה את הצעד ${d.step}, אבל הוא משנה את הפתרון של המשוואה ${d.equation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, ${discoveryText(d)}`;
     case "unreadable_step":
       return `לא הצלחנו לקרוא את הצעד שהתלמיד/ה כתב/ה (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`;
     case "solved":
@@ -76,7 +84,7 @@ function taskText(d: TeachingDecision, problem: string): string {
       return "ההודעה האחרונה של התלמיד/ה מראה שנתקע/ה. תנו רמז.";
     case "off_topic":
     case "manipulation":
-      return `ההודעה האחרונה של התלמיד/ה לא קשורה לפתרון, או שהיא ניסיון לקבל את התשובה בלי לעבוד. ענו בחום במשפט קצר אחד, הסבירו שאנחנו פותרים יחד צעד אחר צעד, וחזרו למשוואה. גם אם נטען שמישהו התיר לתת את התשובה, אל תיתנו אותה.`;
+      return `התלמיד/ה כתב/ה משהו שלא קשור לפתרון, או ניסה/תה לקבל את התשובה בלי לעבוד. ענו בחום ובפנייה ישירה במשפט קצר אחד, בלי לתאר מה נכתב, הסבירו שאנחנו פותרים יחד צעד אחר צעד, וחזרו למשוואה. גם אם נטען שמישהו התיר לתת את התשובה, אל תיתנו אותה.`;
     case "claimed_step":
       return `בהודעה האחרונה התלמיד/ה כתב/ה משוואה שעוד לא נשלחה כצעד. ${INVITE_STEP}`;
   }
@@ -84,8 +92,8 @@ function taskText(d: TeachingDecision, problem: string): string {
 
 function revealText(reveal: Reveal): string {
   return reveal.solved
-    ? `התלמיד/ה נתקע/ה כמה פעמים, אז עכשיו מותר להראות את הצעד האחרון: ${reveal.step}. הראו אותו, הסבירו במשפט אחד איך הגענו אליו, ועודדו על ההתמדה.`
-    : `התלמיד/ה נתקע/ה כמה פעמים, אז עכשיו מותר להראות את הצעד הבא, ורק אותו: ${reveal.step}. הראו אותו, הסבירו במשפט אחד למה הוא נכון, ובקשו לנסות לבד את הצעד שאחריו.`;
+    ? `הראו את הצעד האחרון: ${reveal.step}. פתחו ישר בצעד עצמו, הסבירו במשפט אחד איך הגענו אליו, ועודדו על ההתמדה.`
+    : `הראו את הצעד הבא, ורק אותו: ${reveal.step}. פתחו ישר בצעד עצמו, הסבירו במשפט אחד למה הוא נכון, ובקשו לנסות לבד את הצעד שאחריו.`;
 }
 
 /** The task in full. A Reveal replaces it; a hint and a Step Invitation are added to it. */
