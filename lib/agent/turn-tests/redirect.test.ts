@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { startSession, takeTurn } from "@/lib/agent/turn";
-import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { scriptedModel } from "@/lib/model/scriptedModel";
 
 const problem = { id: "demo-2", equation: "3x+5=2x-7", difficulty: 2 as const };
 

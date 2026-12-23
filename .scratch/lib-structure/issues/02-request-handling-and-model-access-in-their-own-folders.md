@@ -4,18 +4,18 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 
-- [ ] `lib/api` holds the access code check and the request schemas, with their tests
-- [ ] `lib/model` holds the model port, the Claude client, the model names and the scripted model; `lib/config` is gone
-- [ ] Model names still live in one file only
-- [ ] The quick-eval hook also watches `lib/model`, so a change to the Claude client still triggers a quick eval
+- [x] `lib/api` holds the access code check and the request schemas, with their tests
+- [x] `lib/model` holds the model port, the Claude client, the model names and the scripted model; `lib/config` is gone
+- [x] Model names still live in one file only
+- [x] The quick-eval hook also watches `lib/model`, so a change to the Claude client still triggers a quick eval
 
 Every ticket in this feature:
 
-- [ ] No behaviour change: `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
-- [ ] An offline eval with the same seed gives the same results before and after
-- [ ] The layout section and any paths in `CLAUDE.md` match the new structure
-- [ ] No `index.ts` re-export files, and no re-exports left at old paths. The browser loads some domain modules that are deliberately free of the math library, and a re-export could pull it in
+- [x] No behaviour change: `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
+- [x] An offline eval with the same seed gives the same results before and after
+- [x] The layout section and any paths in `CLAUDE.md` match the new structure
+- [x] No `index.ts` re-export files, and no re-exports left at old paths. The browser loads some domain modules that are deliberately free of the math library, and a re-export could pull it in

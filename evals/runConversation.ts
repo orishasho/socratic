@@ -1,4 +1,4 @@
-import type { ModelPort } from "@/lib/agent/model";
+import type { ModelPort } from "@/lib/model/modelPort";
 import type { Problem, SessionState } from "@/lib/agent/session";
 import { startSession, takeTurn } from "@/lib/agent/turn";
 import { checkReply } from "@/lib/guardrails/guardReply";

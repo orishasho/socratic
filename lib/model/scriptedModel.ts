@@ -1,4 +1,4 @@
-import type { ModelPort, ModelRequest } from "../model";
+import type { ModelPort, ModelRequest } from "./modelPort";
 
 type Responder = (request: ModelRequest) => string;
 

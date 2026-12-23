@@ -1,5 +1,5 @@
 import { formatNumber, isolatedValue, nearlyEqual, solutionOf } from "@/lib/domain/equation";
-import type { ModelPort } from "@/lib/agent/model";
+import type { ModelPort } from "@/lib/model/modelPort";
 import type { SessionState, WorkedExample } from "@/lib/agent/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";

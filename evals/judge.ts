@@ -1,5 +1,5 @@
-import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
-import { renderTranscript } from "@/lib/agent/model";
+import type { ModelPort, TranscriptEntry } from "@/lib/model/modelPort";
+import { renderTranscript } from "@/lib/model/modelPort";
 import { stepVerdictOf } from "@/lib/agent/teachingFlow";
 import { contradictsVerdict } from "@/lib/guardrails/guardReply";
 import type { Conversation, PraiseVerdict, TurnRecord } from "./types";

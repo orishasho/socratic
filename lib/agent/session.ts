@@ -1,7 +1,7 @@
 import type { Misconception } from "@/lib/domain/misconception";
 import type { Technique } from "@/lib/domain/nextStep";
 import type { GuardEvent } from "@/lib/guardrails/guardReply";
-import type { TranscriptEntry } from "./model";
+import type { TranscriptEntry } from "@/lib/model/modelPort";
 
 export type DifficultyLevel = 1 | 2 | 3;
 

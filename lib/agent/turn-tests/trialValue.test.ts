@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { scriptedModel } from "@/lib/model/scriptedModel";
 import { startSession, takeTurn } from "@/lib/agent/turn";
 
 /** One Invalid Step from the given equation. */

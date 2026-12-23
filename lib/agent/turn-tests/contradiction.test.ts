@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INVALID_STEP_SAFE_REPLY, SAFE_REPLY, SOLVED_SAFE_REPLY, VALID_STEP_SAFE_REPLY } from "@/lib/guardrails/guardReply";
 import type { StudentInput } from "@/lib/agent/session";
-import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { scriptedModel } from "@/lib/model/scriptedModel";
 import { startSession, takeTurn } from "@/lib/agent/turn";
 
 const problem = { id: "p", equation: "3(x-2)=x+4", difficulty: 3 as const };

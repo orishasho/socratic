@@ -11,9 +11,9 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { anthropicModel } from "@/lib/agent/anthropicModel";
+import { anthropicModel } from "@/lib/model/anthropicModel";
 import { classifyMessage } from "@/lib/agent/classifyMessage";
-import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
+import type { ModelPort, TranscriptEntry } from "@/lib/model/modelPort";
 import type { DifficultyLevel } from "@/lib/agent/session";
 import { generateProblem } from "@/lib/domain/generator";
 import { contradictsVerdict, llmCheck } from "@/lib/guardrails/guardReply";

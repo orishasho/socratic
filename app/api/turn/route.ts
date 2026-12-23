@@ -1,6 +1,6 @@
-import { isAuthorized, unauthorized } from "@/lib/agent/access";
-import { anthropicModel } from "@/lib/agent/anthropicModel";
-import { turnRequestSchema } from "@/lib/agent/protocol";
+import { isAuthorized, unauthorized } from "@/lib/api/access";
+import { anthropicModel } from "@/lib/model/anthropicModel";
+import { turnRequestSchema } from "@/lib/api/protocol";
 import type { SessionState } from "@/lib/agent/session";
 import { takeTurn } from "@/lib/agent/turn";
 
