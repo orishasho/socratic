@@ -9,15 +9,15 @@ This has two effects:
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A Message that quotes the Problem or a Reached Step after a full stop gets no Step Invitation
-- [ ] A Message that claims a new equation after a full stop gets a Step Invitation with the right equation
-- [ ] A Tutor draft with an unreached Step or the Solution after a full stop is caught by the deterministic check: "מצוין. 6x=24", "מצוין. 4=x"
-- [ ] A correct equation after a full stop is not reported as a wrong equation
-- [ ] Real decimals are still read as decimals: `.5x=3`, `1.5x=3`
-- [ ] Tested through the Tutor turn entry point
-- [ ] A build log entry says what broke and what changed, including whether any saved Tutor reply is newly flagged
+- [x] A Message that quotes the Problem or a Reached Step after a full stop gets no Step Invitation
+- [x] A Message that claims a new equation after a full stop gets a Step Invitation with the right equation
+- [x] A Tutor draft with an unreached Step or the Solution after a full stop is caught by the deterministic check: "מצוין. 6x=24", "מצוין. 4=x"
+- [x] A correct equation after a full stop is not reported as a wrong equation
+- [x] Real decimals are still read as decimals: `.5x=3`, `1.5x=3`
+- [x] Tested through the Tutor turn entry point
+- [x] A build log entry says what broke and what changed, including whether any saved Tutor reply is newly flagged
 
 ## Comments
 
