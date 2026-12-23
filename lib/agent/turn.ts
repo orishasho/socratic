@@ -2,7 +2,7 @@ import { guardReply, type ReplyContext } from "@/lib/guardrails/guardReply";
 import { classifyMessage } from "./classifyMessage";
 import { tutorInstruction } from "./instructions";
 import type { ModelPort } from "@/lib/model/modelPort";
-import type { SessionState, StudentInput, TutorEvent } from "./session";
+import type { SessionState, StudentInput, TutorEvent } from "@/lib/session";
 import { decide, eventsOf, exampleOf, replyKindOf, stepVerdictOf, trialValueOf, type ReplyKind } from "./teachingFlow";
 
 export { startSession } from "./teachingFlow";

@@ -10,15 +10,13 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const WATCHED = ["lib/agent", "lib/guardrails", "lib/model"];
+/** Folders, and single files outside them that the Guardrail depends on. */
+const WATCHED = ["lib/agent", "lib/guardrails", "lib/model", "lib/domain/readMath.ts", "lib/domain/plainText.ts"];
 const STAMP = ".claude/.last-quick-eval";
 
-function files(dir) {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return files(path);
-    return /\.ts$/.test(name) && !/\.test\.ts$/.test(name) ? [path] : [];
-  });
+function files(path) {
+  if (statSync(path).isDirectory()) return readdirSync(path).flatMap((name) => files(join(path, name)));
+  return /\.ts$/.test(path) && !/\.test\.ts$/.test(path) ? [path] : [];
 }
 
 const hash = createHash("sha256");

@@ -1,5 +1,6 @@
 import type { ReplyKind } from "@/lib/agent/teachingFlow";
-import type { Outcome, Problem, StudentInput, TutorEvent } from "@/lib/agent/session";
+import type { Problem } from "@/lib/domain/problem";
+import type { Outcome, StudentInput, TutorEvent } from "@/lib/session";
 
 /** "none": the reply doesn't say what the Student did. */
 export type PraiseVerdict = "match" | "mismatch" | "none";

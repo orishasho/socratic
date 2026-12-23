@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { anthropicModel } from "@/lib/model/anthropicModel";
 import { classifyMessage } from "@/lib/agent/classifyMessage";
 import type { ModelPort, TranscriptEntry } from "@/lib/model/modelPort";
-import type { DifficultyLevel } from "@/lib/agent/session";
+import type { DifficultyLevel } from "@/lib/domain/problem";
 import { generateProblem } from "@/lib/domain/generator";
 import { contradictsVerdict, llmCheck } from "@/lib/guardrails/guardReply";
 import { agreement, judgeContradiction, judgeConversation, judgePraise, stratifiedSample, teacherView, type TeacherRating } from "./judge";

@@ -25,7 +25,10 @@ Code owns the teaching flow; the model only writes the wording.
 
 ## Layout
 
-- `lib/domain/` – pure domain logic (Problem generation, Step checking, next Step, Progress, Misconceptions). No LLM calls; fully unit-tested.
+Dependencies in `lib/` go one way: `agent` → `guardrails` → `session.ts` → `domain`. `model` is a shared base that imports none of them.
+
+- `lib/domain/` – pure domain logic (Problem generation, Step checking, next Step, Progress, Misconceptions, reading math from Hebrew text). No LLM calls; fully unit-tested.
+- `lib/session.ts` – the types shared by the layers above `domain`: the session state, the Student's input and the logged events.
 - `lib/agent/` – the Tutor turn entry point (`takeTurn`), the teaching flow (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; no LLM calls), Message classification and the wording instructions. Tests of a whole Tutor turn, named after a behaviour rather than a module, are in `turn-tests/`.
 - `lib/guardrails/` – Answer Leak detection and Repair.
 - `lib/model/` – the model port (the only way to reach a language model), the Claude client, the model names and the scripted model for tests.
@@ -36,7 +39,7 @@ Code owns the teaching flow; the model only writes the wording.
 ## Working agreements
 
 - Domain logic is test-first (red → green → refactor).
-- After changing anything in `lib/agent/`, `lib/guardrails/` or `lib/model/`, the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
+- After changing anything in `lib/agent/`, `lib/guardrails/` or `lib/model/`, or how math is read from text (`lib/domain/readMath.ts`, `plainText.ts`), the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
 - Never put real student data anywhere. Transcripts in evals are synthetic or from the teacher role-playing.
 
 ## Agent skills

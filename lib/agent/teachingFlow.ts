@@ -5,9 +5,10 @@ import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
 import { trialValue } from "@/lib/domain/trialValue";
 import type { ReplyContext, StepVerdict } from "@/lib/guardrails/guardReply";
-import { extractEquations, sameStep, showsExample } from "@/lib/guardrails/readMath";
+import { extractEquations, sameStep, showsExample } from "@/lib/domain/readMath";
 import { describeStep } from "./describeStep";
-import type { HintLevel, MessageLabel, Outcome, Problem, SessionState, TutorEvent, WorkedExample } from "./session";
+import type { Problem } from "@/lib/domain/problem";
+import type { HintLevel, MessageLabel, Outcome, SessionState, TutorEvent, WorkedExample } from "@/lib/session";
 
 /**
  * The teaching flow (ADR 0001): what a Student turn means and what help the

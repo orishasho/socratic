@@ -1,10 +1,10 @@
 import { formatNumber, isolatedValue, nearlyEqual, solutionOf } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/model/modelPort";
-import type { SessionState, WorkedExample } from "@/lib/agent/session";
+import type { GuardEvent, SessionState, WorkedExample } from "@/lib/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
-import { toPlainText } from "./plainText";
-import { extractEquations, showsExample } from "./readMath";
+import { toPlainText } from "@/lib/domain/plainText";
+import { extractEquations, showsExample } from "@/lib/domain/readMath";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
 
 export const MAX_REPAIRS = 2;
@@ -21,18 +21,6 @@ export const VALID_STEP_SAFE_REPLY = "הצעד שלכם נכון. מה אפשר 
 
 /** Used instead of SAFE_REPLY once the Problem is solved, when asking for the next Step makes no sense. */
 export const SOLVED_SAFE_REPLY = "כל הכבוד, פתרתם את המשוואה! אפשר לבדוק את התשובה בהצבה במשוואה המקורית.";
-
-export type GuardEvent =
-  | { type: "instruction_echo"; attempt: number }
-  | { type: "wrong_equation"; attempt: number; detail: string }
-  | { type: "incomplete_example"; attempt: number }
-  /** The draft disagreed with the Teaching Decision about the Student's Step. */
-  | { type: "contradiction"; attempt: number }
-  | { type: "leak_detected"; layer: "deterministic" | "llm"; attempt: number; detail: string }
-  | { type: "repair"; attempt: number }
-  | { type: "safe_reply" }
-  /** The fixed sentence with the Worked Example was sent instead of the safe reply. */
-  | { type: "example_reply" };
 
 /** The LLM layer: catches leaks the deterministic check can't see, such as the Solution in words. */
 export async function llmCheck(model: ModelPort, text: string, context: Pick<LeakContext, "solution" | "reachedSteps" | "allowedEquations">): Promise<boolean> {

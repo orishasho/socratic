@@ -1,5 +1,5 @@
 import type { ModelPort } from "@/lib/model/modelPort";
-import type { SessionState, StudentInput } from "@/lib/agent/session";
+import type { SessionState, StudentInput } from "@/lib/session";
 import { readStudentInput } from "@/lib/agent/studentInput";
 import type { Persona } from "./personas";
 

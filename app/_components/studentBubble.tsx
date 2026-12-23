@@ -1,4 +1,4 @@
-import type { StudentInput } from "@/lib/agent/session";
+import type { StudentInput } from "@/lib/session";
 import { MathText, Prose } from "./prose";
 
 export function StudentBubble({ kind, text }: { kind: StudentInput["type"]; text: string }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StudentInput } from "@/lib/agent/session";
+import type { StudentInput } from "@/lib/session";
 import { scriptedModel } from "@/lib/model/scriptedModel";
 import { startSession, takeTurn } from "@/lib/agent/turn";
 

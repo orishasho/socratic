@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { SessionState, StudentInput } from "@/lib/agent/session";
+import type { SessionState, StudentInput } from "@/lib/session";
 import { PRACTICE_LENGTH, practiceSequence } from "@/lib/domain/practice";
 
 const CODE_KEY = "socratic-access-code";

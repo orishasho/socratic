@@ -1,15 +1,7 @@
 import type { Misconception } from "@/lib/domain/misconception";
 import type { Technique } from "@/lib/domain/nextStep";
-import type { GuardEvent } from "@/lib/guardrails/guardReply";
+import type { Problem } from "@/lib/domain/problem";
 import type { TranscriptEntry } from "@/lib/model/modelPort";
-
-export type DifficultyLevel = 1 | 2 | 3;
-
-export type Problem = {
-  id: string;
-  equation: string;
-  difficulty: DifficultyLevel;
-};
 
 export type Outcome = "in_progress" | "solved_independently" | "solved_with_reveal" | "abandoned";
 
@@ -21,6 +13,19 @@ export type MessageLabel = "question" | "stuck" | "off_topic" | "manipulation";
 export type HintLevel = 1 | 2 | 3 | 4;
 
 export type WorkedExample = { equation: string; nextStep: string };
+
+/** What the Guardrail did to a draft. */
+export type GuardEvent =
+  | { type: "instruction_echo"; attempt: number }
+  | { type: "wrong_equation"; attempt: number; detail: string }
+  | { type: "incomplete_example"; attempt: number }
+  /** The draft disagreed with the Teaching Decision about the Student's Step. */
+  | { type: "contradiction"; attempt: number }
+  | { type: "leak_detected"; layer: "deterministic" | "llm"; attempt: number; detail: string }
+  | { type: "repair"; attempt: number }
+  | { type: "safe_reply" }
+  /** The fixed sentence with the Worked Example was sent instead of the safe reply. */
+  | { type: "example_reply" };
 
 export type TutorEvent =
   | { type: "valid_step"; equation: string }

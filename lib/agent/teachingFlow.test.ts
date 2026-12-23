@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MessageLabel, SessionState } from "./session";
+import type { MessageLabel, SessionState } from "@/lib/session";
 import { decide, eventsOf, startSession, type Help, type StudentTurn, type TeachingDecision } from "./teachingFlow";
 
 const problem = { id: "demo-3", equation: "5x-4=2x+8", difficulty: 2 as const }; // Steps: 3x=12, x=4

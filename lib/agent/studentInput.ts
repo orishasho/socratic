@@ -1,5 +1,5 @@
 import { isMath } from "@/lib/domain/mathText";
-import type { StudentInput } from "./session";
+import type { StudentInput } from "@/lib/session";
 
 /** What a Student may put after an equation without changing it: "x=4!", "x=4 :)". Not "?", which makes it a question. */
 const CLOSING_PUNCTUATION = /(?:[\s!.,;]|[:;]-?\)+|\p{Extended_Pictographic}|\uFE0F)+$/u;
