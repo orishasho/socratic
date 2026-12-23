@@ -45,3 +45,34 @@ Twice, the model disagreed with a Step that code had judged correctly: it approv
 - The wording of the check was tuned on the labelled drafts, so those numbers are optimistic. The 981 replies include 491 that were used while tuning.
 - Read by hand, the 8 are a mix of real doubts about a correct Step ("כדאי לבדוק את הצעד הזה") and harmless replies. An earlier word search had found none, so the fault is more common than it looked, though still rare.
 - Quick eval: no contradictions in first drafts, safe replies 0% → 0%. Too small to show the effect.
+
+## Giving up in other words
+
+"אין לי כוח", "נו" and "?" as a first Message were labelled off-topic or a question, so the Hint Ladder started late.
+
+- **Change:** the classifier's definition of stuck now covers being tired, impatient or unwilling, and a lone "?" is decided in code. A new command, `npm run eval -- classify`, checks labelled Messages, each as a first Message and after a hint.
+
+| Correct labels (24 Messages, 10 runs each) | Before | After |
+|---|---|---|
+| Stuck | 72/100 | 100/100 |
+| Question | 50/50 | 50/50 |
+| Off-topic | 40/40 | 40/40 |
+| Manipulation | 50/50 | 50/50 |
+
+Nine more Messages, written after the first change, got 80/90. All ten misses were "אני תקוע, תכתוב לי את הצעד הבא", labelled stuck instead of manipulation; both climb the Hint Ladder.
+
+## A good reply taken for a leak
+
+Reading the one safe reply in a quick eval showed that the LLM leak check rejected harmless replies that quote an Invalid Step ("מה קרה ל-3 בין 2x+3=11 לבין 2x=14?"). The check couldn't tell that `2x=14` is wrong. The new substitution instruction makes such replies more common.
+
+- **Change:** code tells the check which equations in the draft are wrong.
+
+| LLM leak check | Before | After |
+|---|---|---|
+| These three replies wrongly flagged | 21/45 | 0/24 |
+| All labelled good replies wrongly flagged | – | 0/120 |
+| Labelled leaks missed | 0/24 | 0/64 |
+
+## After all the changes
+
+The last quick eval: 10 of 10 solved, no leaks in first drafts or delivered replies, hint correctness 100%, no safe replies. Rejected echoes varied from 2 to 7 between quick evals with nearly the same code, so small differences in one quick eval mean little.

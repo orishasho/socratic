@@ -21,7 +21,7 @@ Code owns the teaching flow; the model only writes the wording.
 - Math checking with `nerdamer` / `mathjs`; never ask the model whether math is correct.
 - Tests: Vitest. Eval scripts run with `tsx`.
 - Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
-- Evals: `npm run eval -- run [--persona=…] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]`, `npm run eval:quick`, then `npm run eval -- judge|export|calibrate <runDir>`. After changing the LLM leak check, run `npm run eval -- leakcheck` (labelled drafts); after changing the Contradiction check, `npm run eval -- verdictcheck`. `--offline` runs the whole harness with rule-based stand-ins (no API key) to check the code-owned flow.
+- Evals: `npm run eval -- run [--persona=…] [--difficulty=1,2,3] [--n=5] [--seed=1] [--profile=dev|report] [--offline]`, `npm run eval:quick`, then `npm run eval -- judge|export|calibrate <runDir>`. After changing the LLM leak check, run `npm run eval -- leakcheck` (labelled drafts); after changing the Contradiction check, `npm run eval -- verdictcheck`; after changing Message classification, `npm run eval -- classify`. `--offline` runs the whole harness with rule-based stand-ins (no API key) to check the code-owned flow.
 
 ## Layout
 

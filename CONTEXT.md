@@ -62,7 +62,7 @@ _Avoid_: Error type, bug
 A stretch of turns in which the Student makes no Progress. The Hint Ladder climbs on Stuck Signals within a Stuck Point and resets when it ends.
 
 **Stuck Signal**:
-A turn that shows the Student is stuck: an Invalid Step, a Detour, "I don't know", or asking for the answer. A genuine conceptual question is not a Stuck Signal; it gets an explanation without climbing the Hint Ladder.
+A turn that shows the Student is stuck: an Invalid Step, a Detour, "I don't know", giving up in other words ("no energy", "?"), or asking for the answer. A genuine conceptual question is not a Stuck Signal; it gets an explanation without climbing the Hint Ladder.
 
 **Trial Value**:
 The number the Tutor may suggest substituting after an Invalid Step. It fits the Invalid Step but not the equation before it, so substituting it shows that the Step changed the equation. Code picks it, and only when it is easy to calculate by hand.
