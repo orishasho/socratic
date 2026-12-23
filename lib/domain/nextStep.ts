@@ -1,6 +1,6 @@
-import { coefficientsOf, formatLinear, formatNumber, isolatedValue, nearlyEqual, solutionOf } from "./equation";
+import { coefficientsOf, formatLinear, formatNumber, isolatedValue, isSolved, nearlyEqual, solutionOf } from "./equation";
 
-export type Technique = "expand_brackets" | "clear_fractions" | "collect_terms" | "divide_by_coefficient";
+export type Technique = "expand_brackets" | "clear_fractions" | "collect_terms" | "divide_by_coefficient" | "calculate";
 
 function denominators(equation: string): number[] {
   return [...equation.matchAll(/\/\(?(\d+)/g)].map((m) => Number(m[1]));
@@ -16,7 +16,8 @@ function lcm(values: number[]): number {
 
 /** The technique the canonical solution path uses next, or null when solved. */
 export function techniqueFor(equation: string): Technique | null {
-  if (isolatedValue(equation) !== null) return null;
+  if (isSolved(equation)) return null;
+  if (isolatedValue(equation) !== null) return "calculate";
   if (denominators(equation).length > 0) return "clear_fractions";
   if (equation.includes("(")) return "expand_brackets";
   const { left, right } = coefficientsOf(equation);
@@ -49,6 +50,8 @@ export function nextStep(equation: string): string | null {
       const d = nearlyEqual(left.a, 0) ? left.b : right.b;
       return `x=${formatNumber(d / a)}`;
     }
+    case "calculate":
+      return `x=${formatNumber(isolatedValue(equation)!)}`;
   }
 }
 
@@ -60,6 +63,7 @@ export function nextStep(equation: string): string | null {
 export function similarEquation(equation: string): string | null {
   const literals = [...equation.matchAll(/\d+/g)];
   const technique = techniqueFor(equation);
+  if (technique === "calculate") return similarCalculation(equation);
   const original = solutionOf(equation);
   let fallback: string | null = null;
   for (let attempt = 1; attempt < 400; attempt++) {
@@ -76,6 +80,26 @@ export function similarEquation(equation: string): string | null {
     fallback ??= candidate;
   }
   return fallback;
+}
+
+/**
+ * A similar calculation, such as x=11-16 for x=9-15, with a whole result. The number that solves
+ * `equation` isn't in it: with one Step left, the example is all the Student looks at.
+ */
+function similarCalculation(equation: string): string | null {
+  const solution = String(Math.abs(isolatedValue(equation)!));
+  for (let attempt = 1; attempt < 9 ** 3; attempt++) {
+    let rest = attempt;
+    const candidate = equation.replace(/\d+/g, (n) => {
+      const offset = 1 + (rest % 9);
+      rest = Math.floor(rest / 9);
+      return String(Number(n) + offset);
+    });
+    const value = isolatedValue(candidate);
+    if (value === null || !Number.isInteger(value) || techniqueFor(candidate) !== "calculate") continue;
+    if (!`${candidate} ${value}`.match(/\d+/g)!.includes(solution)) return candidate;
+  }
+  return null;
 }
 
 /** Simple equations for explaining an idea, grouped by what they can show. */

@@ -1,4 +1,4 @@
-import { isolatedValue, nearlyEqual, parseEquation, solutionOf } from "./equation";
+import { isSolved, nearlyEqual, parseEquation, solutionOf } from "./equation";
 
 export type StepClassification =
   | { kind: "unparsable" }
@@ -15,7 +15,5 @@ export function classifyStep(text: string, solution: number): StepClassification
   if (equation === null) return { kind: "unparsable" };
   const value = solutionOf(equation);
   if (value === null || !nearlyEqual(value, solution)) return { kind: "invalid", equation };
-  const isolated = isolatedValue(equation);
-  if (isolated !== null && nearlyEqual(isolated, solution)) return { kind: "solved", equation };
-  return { kind: "valid", equation };
+  return { kind: isSolved(equation) ? "solved" : "valid", equation };
 }

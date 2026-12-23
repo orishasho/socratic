@@ -1,4 +1,4 @@
-import { coefficientsOf, nearlyEqual, parseEquation } from "@/lib/domain/equation";
+import { coefficientsOf, isSolved, nearlyEqual, parseEquation } from "@/lib/domain/equation";
 import { toPlainText } from "./plainText";
 
 /** Reads the math in Hebrew text written by the Tutor or the Student. */
@@ -115,10 +115,15 @@ export function sameEquation(p: string, q: string): boolean {
   return (same(a.left, b.left) && same(a.right, b.right)) || (same(a.left, b.right) && same(a.right, b.left));
 }
 
+/** Like sameEquation, but x=9-15 and x=-6 are different Steps: the Student still has to calculate. */
+export function sameStep(p: string, q: string): boolean {
+  return isSolved(p) === isSolved(q) && sameEquation(p, q);
+}
+
 /** True when a text shows both equations of a Worked Example, in any format. */
 export function showsExample(text: string, example: { equation: string; nextStep: string }): boolean {
   const written = readEquations(text);
-  const showing = (target: string) => written.filter((readings) => readings.some((r) => sameEquation(r, target)));
+  const showing = (target: string) => written.filter((readings) => readings.some((r) => sameStep(r, target)));
   const equation = showing(example.equation);
   const next = showing(example.nextStep);
   // For "10x=-61+10" and "10x=-51" one written equation matches both, so two are needed.

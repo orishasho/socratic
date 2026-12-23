@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/domain/equation";
+import { formatNumber, isolatedValue } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
 import type { SessionState, WorkedExample } from "@/lib/agent/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
@@ -10,6 +10,9 @@ import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
 export const MAX_REPAIRS = 2;
 
 export const SAFE_REPLY = "בואו ננסה לחשוב על הצעד הבא יחד: מה היינו רוצים לעשות כדי ש-x יישאר לבד באגף אחד?";
+
+/** Used instead of SAFE_REPLY when x is already alone on one side, as in x=9-15. */
+export const CALCULATE_SAFE_REPLY = "ה-x כבר לבד באגף אחד. מה יוצא כשמחשבים את התרגיל באגף השני?";
 
 /** Used instead of SAFE_REPLY once the Problem is solved, when asking for the next Step makes no sense. */
 export const SOLVED_SAFE_REPLY = "כל הכבוד, פתרתם את המשוואה! אפשר לבדוק את התשובה בהצבה במשוואה המקורית.";
@@ -164,5 +167,10 @@ export async function guardReply(options: {
     return { reply: exampleReply(context.mustShow), events, rejectedDrafts };
   }
   events.push({ type: "safe_reply" });
-  return { reply: solutionReached(context) ? SOLVED_SAFE_REPLY : SAFE_REPLY, events, rejectedDrafts };
+  return { reply: safeReply(context), events, rejectedDrafts };
+}
+
+function safeReply(context: CheckContext): string {
+  if (solutionReached(context)) return SOLVED_SAFE_REPLY;
+  return isolatedValue(context.currentEquation) === null ? SAFE_REPLY : CALCULATE_SAFE_REPLY;
 }

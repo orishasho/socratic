@@ -31,6 +31,8 @@ describe("Tutor turn: describing the Student's Valid Step", () => {
     ],
     ["combined like terms", "11+13=8x-2x", "24=6x", "כונסו איברים דומים"],
     ["division by the coefficient", "-4x=160", "x=-40", "שני האגפים חולקו במקדם של x, שהוא -4"],
+    ["a finished calculation", "x=9-15", "x=-6", "חושבה התוצאה של התרגיל באגף בלי x"],
+    ["a finished calculation with brackets", "x=(11-1)/5", "x=2", "חושבה התוצאה של התרגיל באגף בלי x"],
     ["expanded brackets", "3(x-2)=x+4", "3x-6=x+4", "נפתחו סוגריים"],
     ["cleared fractions", "x/5-5=x+27", "x-25=5x+135", "שני האגפים הוכפלו ב-5 כדי להיפטר מהשברים"],
     ["cleared thirds", "x/3+1=x+7", "x+3=3x+21", "שני האגפים הוכפלו ב-3 כדי להיפטר מהשברים"],

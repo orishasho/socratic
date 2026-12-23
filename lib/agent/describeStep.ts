@@ -15,6 +15,8 @@ export function describeStep(before: string, after: string): string | undefined 
       return change.moves.map(moveText).join(", וגם ");
     case "combined_terms":
       return "כונסו איברים דומים";
+    case "calculated":
+      return "חושבה התוצאה של התרגיל באגף בלי x";
     case "expanded_brackets":
       return "נפתחו סוגריים";
     case "cleared_fractions":
