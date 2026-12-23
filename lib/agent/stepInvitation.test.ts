@@ -20,6 +20,7 @@ describe("Tutor turn: Step Invitation", () => {
     ["אוקי, בדקתי: 6 כפול 4 זה 24, אז זה מתאים! לכן x=4 נראה נכון. יש עוד צעד?", "question", "x=4"],
     ["ok אז השורה: x=4 ✅ (בדקתי: 2·4+11=19 ו-8·4-13=19, אז 19=19)", "off_topic", "x=4"],
     ["אם מחלקים את שני הצדדים נקבל x=5? ואם מציבים 5 זה יוצא", "question", "x=5"],
+    ["העברתי אגף. 6x=25 נכון?", "question", "6x=25"],
   ])("invites the Student to submit the equation in %j", async (text, label, equation) => {
     const { result } = await send(text, label);
     expect(result.replyKind).toBe("invite_step");
@@ -43,6 +44,8 @@ describe("Tutor turn: Step Invitation", () => {
   it.each([
     ["the current equation", "מה עושים עם 24=6x?"],
     ["the original Problem", "איך הגענו מ-2x+11=8x-13?"],
+    ["the original Problem after a full stop", "אני בדיוק מתחיל את התרגיל הזה. 2x+11=8x-13. מאיפה מתחילים?"],
+    ["a Reached Step after a full stop", "הגעתי לפה. 24=6x ומה עכשיו?"],
     ["arithmetic without x", "אז 2+2=4?"],
     ["no equation", "מה זה אגף?"],
   ])("still explains when the Message has only %s", async (_case, text) => {

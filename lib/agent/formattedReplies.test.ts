@@ -26,6 +26,16 @@ describe("Tutor turn: leaks hidden by formatting", () => {
     ["a negative unreached Step beside a Reached Step", "2x+11=8x-13 -6x=-24"],
     ["an unreached Step in LaTeX delimiters", "כתבו \\(24=6x\\)"],
     ["the Solution at the end of a chain", "x=24/6=4"],
+    ["an unreached Step after a full stop", "מצוין. 6x=24"],
+    ["a negative unreached Step after a full stop", "מצוין. -6x=-24"],
+    ["the reversed Solution after a full stop", "מצוין. 4=x"],
+    ["an unreached Step right after a full stop", "מצוין.6x=24"],
+    ["an unreached Step after an ellipsis", "רגע... 6x=24"],
+    ["an unreached Step right after an ellipsis", "רגע...6x=24"],
+    ["an unreached Step in a numbered line", "1. 6x=24"],
+    ["an unreached Step in the sentence after a Reached Step", "יש לנו 2x+11=8x-13. 6x=24"],
+    ["an unreached Step with a decimal", "נבדוק: 1.5x=6"],
+    ["an unreached Step with a decimal that has no leading zero", "נבדוק: .5x=2"],
   ])("rejects %s", async (_case, draft) => {
     const result = await reply(draft);
     expect(result.reply).toBe("בסדר.");
@@ -35,6 +45,8 @@ describe("Tutor turn: leaks hidden by formatting", () => {
   it.each([
     ["in bold", "נסתכל על **2x+11=8x-13** יחד", "נסתכל על 2x+11=8x-13 יחד"],
     ["in parentheses", "המשוואה שלנו (2x+11=8x-13) מחכה", "המשוואה שלנו (2x+11=8x-13) מחכה"],
+    ["after a full stop", "מצוין. 2x+11=8x-13 מחכה", "מצוין. 2x+11=8x-13 מחכה"],
+    ["in a numbered line", "1. 2x+11=8x-13", "1. 2x+11=8x-13"],
     ["on its own line", "המשוואה:\n2x+11=8x-13\nמה עכשיו?", "המשוואה:\n2x+11=8x-13\nמה עכשיו?"],
   ])("accepts a Reached Step %s and delivers plain text", async (_case, draft, delivered) => {
     const result = await reply(draft);

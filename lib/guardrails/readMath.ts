@@ -3,18 +3,23 @@ import { toPlainText } from "./plainText";
 
 /** Reads the math in Hebrew text written by the Tutor or the Student. */
 
-/** Math characters on one line: equations on adjacent lines are separate. */
-const MATH_RUN = /[0-9xX+\-\u2212\u2013*/×·÷().= \t\u00a0]+/g;
+/**
+ * Math characters on one line: equations on adjacent lines are separate. A dot before a space,
+ * another dot or the end of the text is a full stop, not a decimal point, so it ends the run.
+ */
+const MATH_RUN = /(?:[0-9xX+\-\u2212\u2013*/×·÷()= \t\u00a0]|\.(?![\s.]|$))+/g;
 /** A space between two factors or numbers, where a new expression may start. */
 const GAP = /(?<=[0-9xX)])\s+(?=[0-9xX(])/;
 const HEBREW_LETTER = /[\u0590-\u05FF]/;
 
 /**
  * Strips a dash that is Hebrew punctuation rather than a minus sign:
- * a prefix hyphen ("ב-4x") or a spaced dash ("הצעד – x=3").
+ * a prefix hyphen ("ב-4x") or a spaced dash ("הצעד – x=3"), and a full stop
+ * with no space after it ("מצוין.6x=24").
  */
 function cleanRun(run: string, precedingChar: string): string {
-  let text = run.replace(/^\s+/, "");
+  const afterSentence = HEBREW_LETTER.test(precedingChar) || precedingChar === ".";
+  let text = (afterSentence ? run.replace(/^\./, "") : run).replace(/^\s+/, "");
   if (/^[-\u2212\u2013]/.test(text) && HEBREW_LETTER.test(precedingChar) && text === run) text = text.slice(1);
   text = text.replace(/^[-\u2212\u2013]\s+/, "");
   return text.replace(/[\s.]+$/, "");
