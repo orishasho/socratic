@@ -27,6 +27,39 @@ function MathText({ children }: { children: string }) {
   );
 }
 
+const SLOW_REPLY_MS = 4000;
+
+/** Shown while the Tutor prepares a reply. The text changes on a slow reply, so the wait doesn't look stuck. */
+function TutorWorking() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_REPLY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p className="flex max-w-[85%] items-center gap-2.5 self-start rounded-2xl bg-sky-50 px-4 py-2 text-sky-800 dark:bg-sky-950 dark:text-sky-200">
+      {slow ? "עוד רגע" : "רגע, בודקים"}
+      <span aria-hidden className="flex gap-1">
+        {[0, 150, 300].map((delay) => (
+          <span
+            key={delay}
+            className="size-2 animate-typing rounded-full bg-sky-600 dark:bg-sky-400"
+            style={{ animationDelay: `${delay}ms` }}
+          />
+        ))}
+      </span>
+    </p>
+  );
+}
+
+function StudentBubble({ kind, text }: { kind: StudentInput["type"]; text: string }) {
+  return (
+    <p className="max-w-[85%] self-end rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800">
+      {kind === "step" ? <MathText>{text}</MathText> : text}
+    </p>
+  );
+}
+
 export function Tutor({ demoProblemIds }: Props) {
   // The practice seed is picked on first fetch, not during render, so prerendering stays deterministic.
   const practiceSeed = useRef<number | null>(null);
@@ -36,7 +69,9 @@ export function Tutor({ demoProblemIds }: Props) {
   const [state, setState] = useState<SessionState | null>(null);
   const [step, setStep] = useState("");
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  /** What the Student just sent, shown in the conversation until the reply arrives. */
+  const [pending, setPending] = useState<StudentInput | null>(null);
+  const busy = pending !== null;
   const [error, setError] = useState<string | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
   const [codeInput, setCodeInput] = useState("");
@@ -69,11 +104,13 @@ export function Tutor({ demoProblemIds }: Props) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [state?.transcript.length]);
+  }, [state?.transcript.length, pending]);
 
   async function send(input: StudentInput) {
     if (!state || busy) return;
-    setBusy(true);
+    const setField = input.type === "step" ? setStep : setMessage;
+    setPending(input);
+    setField("");
     setError(null);
     try {
       const response = await fetch("/api/turn", {
@@ -82,18 +119,18 @@ export function Tutor({ demoProblemIds }: Props) {
         body: JSON.stringify({ state, input }),
       });
       if (response.status === 401) {
+        setField(input.text);
         setNeedsCode(true);
         return;
       }
       if (!response.ok) throw new Error(String(response.status));
       const result = await response.json();
       setState(result.state);
-      if (input.type === "step") setStep("");
-      else setMessage("");
     } catch {
+      setField(input.text);
       setError("המורה לא זמין/ה כרגע. נסו שוב בעוד רגע.");
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -162,10 +199,14 @@ export function Tutor({ demoProblemIds }: Props) {
               {entry.text}
             </p>
           ) : (
-            <p key={i} className="max-w-[85%] self-end rounded-2xl bg-zinc-100 px-4 py-2 dark:bg-zinc-800">
-              {entry.kind === "step" ? <MathText>{entry.text}</MathText> : entry.text}
-            </p>
+            <StudentBubble key={i} kind={entry.kind} text={entry.text} />
           ),
+        )}
+        {pending && (
+          <>
+            <StudentBubble kind={pending.type} text={pending.text} />
+            <TutorWorking />
+          </>
         )}
         <div ref={bottomRef} />
       </section>
