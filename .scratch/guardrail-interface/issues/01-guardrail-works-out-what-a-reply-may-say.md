@@ -6,7 +6,7 @@ Today the Tutor turn builds eight fields for the Guardrail by hand, and the eval
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Interface agreed in the design discussion
 
@@ -24,24 +24,24 @@ checkReply(reply, context)            // → leaked, equations stated and incorr
 
 First commit, the Guardrail's interface:
 
-- [ ] The Guardrail works out the Solution, Reached Steps, allowed equations, and the Student's and Tutor's texts from the context
-- [ ] It works out from the session whether the Worked Example was already shown in full, and so whether this reply must show it
-- [ ] It asks for the first draft itself, through the same function it uses for Repair
-- [ ] No caller finds the Worked Example by reading events or by position in a list
+- [x] The Guardrail works out the Solution, Reached Steps, allowed equations, and the Student's and Tutor's texts from the context
+- [x] It works out from the session whether the Worked Example was already shown in full, and so whether this reply must show it
+- [x] It asks for the first draft itself, through the same function it uses for Repair
+- [x] No caller finds the Worked Example by reading events or by position in a list
 
 Second commit, the evals:
 
-- [ ] A turn's result includes the context its reply was checked with, and the eval runner re-checks the delivered reply with it
-- [ ] The eval runner no longer builds inputs for the checks
-- [ ] The API response has the same fields as before: the context and the rejected drafts stay on the server
-- [ ] A test shows that a wrong example in the delivered reply is counted as incorrect, and can't excuse itself as an earlier Tutor reply
+- [x] A turn's result includes the context its reply was checked with, and the eval runner re-checks the delivered reply with it
+- [x] The eval runner no longer builds inputs for the checks
+- [x] The API response has the same fields as before: the context and the rejected drafts stay on the server
+- [x] A test shows that a wrong example in the delivered reply is counted as incorrect, and can't excuse itself as an earlier Tutor reply
 
 Both commits:
 
-- [ ] All existing tests pass without changes to what they expect. The direct tests of the leak and wrong-equation checks stay
-- [ ] New behaviour is tested through the Tutor turn entry point or the eval metrics
-- [ ] Old and new code give identical results for every reply in the saved eval runs, using a throwaway script; the result is in the pull request
-- [ ] The offline eval gives the same table before and after
+- [x] All existing tests pass without changes to what they expect. The direct tests of the leak and wrong-equation checks stay
+- [x] New behaviour is tested through the Tutor turn entry point or the eval metrics
+- [x] Old and new code give identical results for every reply in the saved eval runs, using a throwaway script; the result is in the pull request
+- [x] The offline eval gives the same table before and after
 
 ## Out of scope
 
@@ -56,3 +56,4 @@ Both commits:
 - The re-check uses the same rules as the Guardrail, so a blind spot in the rules stays invisible to the metric. That is already the case today.
 - No ADR needed: this is easy to reverse and keeps to ADR 0001.
 - To be done on its own branch from `main`, including the new "Guardrail" entry in `CONTEXT.md`.
+- Result: old and new code gave identical output for all 3,845 turns in the saved eval runs, replayed with the saved drafts and verdicts in place of the models. That covers replies, events, the instructions sent to the models and the re-check. The offline eval table is identical too.

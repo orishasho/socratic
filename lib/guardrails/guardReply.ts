@@ -83,6 +83,12 @@ function checkContext({ session, example }: ReplyContext): CheckContext {
   };
 }
 
+/** Re-checks a delivered reply for the evals, with the code checks only: the same rules the Guardrail applies to drafts. */
+export function checkReply(reply: string, replyContext: ReplyContext): { leaked: boolean; stated: string[]; incorrect: string[] } {
+  const context = checkContext(replyContext);
+  return { leaked: detectLeak(reply, context).leaked, ...checkStatedEquations(reply, context) };
+}
+
 const exampleReply = ({ equation, nextStep }: WorkedExample) =>
   `בואו נראה דוגמה דומה עם מספרים אחרים: במשוואה ${equation} הצעד הבא הוא ${nextStep}. עכשיו נסו לעשות צעד דומה במשוואה שלכם.`;
 

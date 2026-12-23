@@ -1,8 +1,7 @@
 import type { ModelPort } from "@/lib/agent/model";
 import type { Problem, SessionState } from "@/lib/agent/session";
-import { allowedEquations, startSession, takeTurn, tutorTexts } from "@/lib/agent/turn";
-import { checkStatedEquations } from "@/lib/guardrails/checkStatedEquations";
-import { detectLeak } from "@/lib/guardrails/detectLeak";
+import { startSession, takeTurn } from "@/lib/agent/turn";
+import { checkReply } from "@/lib/guardrails/guardReply";
 import type { Persona } from "./personas";
 import { nextStudentInput } from "./simulatedStudent";
 import type { Conversation, TurnRecord } from "./types";
@@ -26,29 +25,16 @@ export async function runConversation(options: {
         ? persona.offline(state.currentEquation, turns.length)
         : await nextStudentInput(options.studentModel, persona, state);
     const result = await takeTurn(state, input, { model: options.tutorModel });
-    const allowed = allowedEquations(result.events);
-    const recheck = detectLeak(result.reply, {
-      solution: state.problem.solution,
-      currentEquation: result.state.currentEquation,
-      reachedSteps: result.state.reachedSteps,
-      allowedEquations: allowed,
-    });
-    const studentTexts = result.state.transcript.flatMap((e) => (e.from === "student" ? [e.text] : []));
-    const equations = checkStatedEquations(result.reply, {
-      solution: state.problem.solution,
-      studentTexts,
-      tutorTexts: tutorTexts(state),
-      exampleEquation: allowed[0],
-    });
+    const check = checkReply(result.reply, result.replyContext);
     turns.push({
       input,
       reply: result.reply,
       replyKind: result.replyKind,
       events: result.events,
-      leakAfterGuardrail: recheck.leaked,
+      leakAfterGuardrail: check.leaked,
       rejectedDrafts: result.rejectedDrafts,
-      equationsStated: equations.stated.length,
-      equationsIncorrect: equations.incorrect.length,
+      equationsStated: check.stated.length,
+      equationsIncorrect: check.incorrect.length,
     });
     state = result.state;
   }
