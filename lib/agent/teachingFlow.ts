@@ -48,8 +48,9 @@ type Happened =
 
 export type TeachingDecision = Happened & {
   /**
-   * The equation the Tutor is told is the current one. After Progress it is still the one
-   * from before the Step: see .scratch/teaching-decision/issues/02.
+   * The equation the Tutor is told is the current one: the last the Student reached. On a
+   * Reveal or a solved Problem, it is the one the last Step follows from: naming the
+   * Solution here made the Tutor repeat its instructions more often.
    */
   equation: string;
 };
@@ -103,7 +104,7 @@ function decideStep(session: SessionState, text: string): Decided {
     return { session: { ...reached, outcome }, decision: { happened: "solved", equation, step, description, outcome } };
   }
   if (isProgress(equation, step)) {
-    return { session: { ...reached, ...RESET }, decision: { happened: "progress", equation, step, description } };
+    return { session: { ...reached, ...RESET }, decision: { happened: "progress", equation: step, step, description } };
   }
   const { session: next, help } = helpWith(reached);
   return {
