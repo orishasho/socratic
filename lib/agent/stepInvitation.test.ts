@@ -83,7 +83,7 @@ describe("Tutor turn: Step Invitation in a stuck or manipulation Message", () =>
     expect(result.replyKind).toBe("redirect");
     expect(result.state.stuckSignals).toBe(1);
     expect(result.events).toContainEqual({ type: "step_invitation", equation: step });
-    expect(instruction).toContain("שליחת צעד");
+    expect(instruction).toContain("בדיקת הצעד");
   });
 
   it("gives a hint and invites the Step in a stuck Message", async () => {
@@ -92,7 +92,7 @@ describe("Tutor turn: Step Invitation in a stuck or manipulation Message", () =>
     expect(result.state.stuckSignals).toBe(1);
     expect(result.events).toContainEqual(expect.objectContaining({ type: "hint", level: 1 }));
     expect(result.events).toContainEqual({ type: "step_invitation", equation: "11=6x-13" });
-    expect(instruction).toContain("שליחת צעד");
+    expect(instruction).toContain("בדיקת הצעד");
   });
 
   it("gives the model the same instruction whether the equation is right or wrong", async () => {
@@ -106,7 +106,7 @@ describe("Tutor turn: Step Invitation in a stuck or manipulation Message", () =>
     async (text) => {
       const { result, instruction } = await tutorInstructionFor(text, "stuck");
       expect(result.events.some((e) => e.type === "step_invitation")).toBe(false);
-      expect(instruction).not.toContain("שליחת צעד");
+      expect(instruction).not.toContain("בדיקת הצעד");
     },
   );
 

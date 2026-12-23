@@ -9,6 +9,16 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-rubik);
+  --animate-typing: typing 1.2s ease-in-out infinite;
+
+  @keyframes typing {
+    0%, 60%, 100% { translate: 0; opacity: 0.35; }
+    30% { translate: 0 -5px; opacity: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-typing { animation: none; }
 }
 
 @media (prefers-color-scheme: dark) {

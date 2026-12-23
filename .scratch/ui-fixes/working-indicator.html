@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Tutor is working" indicator: 3 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 16px/1.5 Rubik, Arial, sans-serif; color: #18181b; background: #f4f4f5; padding: 32px 24px; }
+  .page { max-width: 1160px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 600; }
+  .top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .top p { color: #52525b; }
+  button.play { font: inherit; font-weight: 500; padding: 10px 18px; border: 0; border-radius: 8px; background: #18181b; color: #fff; cursor: pointer; }
+  button.play:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+  .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  @media (max-width: 860px) { .options { grid-template-columns: 1fr; } }
+  h2 { font-size: 18px; font-weight: 600; }
+  .note { color: #52525b; font-size: 15px; margin-bottom: 12px; }
+  @media (min-width: 861px) { .note { min-height: 68px; } }
+
+  .app { direction: rtl; background: #fff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 16px; height: 270px; display: flex; flex-direction: column; gap: 12px; }
+  .eq { text-align: center; font-size: 22px; border: 1px solid #e4e4e7; border-radius: 12px; padding: 8px; }
+  .math { direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, Menlo, monospace; }
+  .chat { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .student, .tutor { max-width: 85%; padding: 8px 16px; border-radius: 16px; }
+  .student { align-self: flex-end; background: #f4f4f5; }
+  .tutor { align-self: flex-start; background: #f0f9ff; }
+  .composer { display: flex; gap: 8px; }
+  .field { flex: 1; min-width: 0; border: 1px solid #d4d4d8; border-radius: 8px; padding: 8px 12px; min-height: 42px; text-align: left; }
+  .send { background: #0284c7; color: #fff; border-radius: 8px; padding: 8px 14px; white-space: nowrap; }
+  .waiting .send { opacity: .5; }
+  .working, .reply, .sent { display: none; }
+  .waiting .sent, .done .sent, .done .reply { display: block; }
+  .waiting .working { display: flex; }
+
+  .dots { display: inline-flex; gap: 5px; align-items: center; height: 24px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #0284c7; animation: bounce 1.2s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; }
+  .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+  .withtext { align-items: center; gap: 10px; color: #075985; }
+
+  .status { align-self: flex-end; align-items: center; gap: 6px; font-size: 14px; color: #52525b; }
+  .spin { width: 14px; height: 14px; border: 2px solid #bae6fd; border-top-color: #0284c7; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (prefers-reduced-motion: reduce) { .dots i, .spin { animation-duration: 3s; } .dots i { animation-name: fade; } @keyframes fade { 50% { opacity: 1; } 0%, 100% { opacity: .35; } } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <h1>"Tutor is working": 3 options</h1>
+      <p>Each preview is paused at the wait. Play a turn to see it from sending to reply.</p>
+    </div>
+    <button class="play" type="button">Play a full turn</button>
+  </div>
+
+  <div class="options">
+    <section>
+      <h2>A. Moving dots</h2>
+      <p class="note">A Tutor bubble with dots, as in any chat app. No words.</p>
+      <div class="app waiting" data-working='<div class="tutor working" role="status" aria-label="המורה כותב תשובה"><span class="dots"><i></i><i></i><i></i></span></div>'></div>
+    </section>
+    <section>
+      <h2>B. Dots with a short text</h2>
+      <p class="note">The same bubble says what's happening. After 4 seconds the text changes, so a slow reply doesn't look stuck.</p>
+      <div class="app waiting" data-working='<div class="tutor working withtext" role="status"><span class="text">רגע, בודקים</span><span class="dots"><i></i><i></i><i></i></span></div>'></div>
+    </section>
+    <section>
+      <h2>C. Status under the Step</h2>
+      <p class="note">A small spinner under what the Student sent. No Tutor bubble until the reply is ready.</p>
+      <div class="app waiting" data-working='<div class="status working" role="status"><span class="spin"></span><span>בבדיקה…</span></div>'></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const apps = [...document.querySelectorAll(".app")];
+  for (const app of apps) {
+    app.innerHTML = `
+      <div class="eq"><span class="math">5x-10=10</span></div>
+      <div class="chat">
+        <div class="student sent"><span class="math">5x=0</span></div>
+        ${app.dataset.working}
+        <div class="tutor reply">בואו נבדוק יחד: מה עשיתם ל־<span class="math">-10</span> כשעברתם לשורה הבאה?</div>
+      </div>
+      <div class="composer"><div class="field math"></div><div class="send">בדיקת הצעד</div></div>`;
+  }
+  const play = document.querySelector(".play");
+  const text = document.querySelector(".text");
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const show = (name) => apps.forEach((a) => (a.className = "app " + name));
+  const field = (value) => document.querySelectorAll(".field").forEach((f) => (f.textContent = value));
+
+  play.addEventListener("click", async () => {
+    play.disabled = true;
+    text.textContent = "רגע, בודקים";
+    show(""); field("5x=0");
+    await wait(1200);
+    show("waiting"); field("");
+    await wait(4000);
+    text.textContent = "עוד רגע";
+    await wait(2500);
+    show("done");
+    play.disabled = false;
+    play.textContent = "Play again";
+  });
+</script>
+</body>
+</html>

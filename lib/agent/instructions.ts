@@ -77,7 +77,7 @@ function hintText(hint: NonNullable<ReplyPlan["hint"]>, exampleShown = false): s
 }
 
 /** Says nothing about whether the equation is right: the Student finds out by submitting it. */
-const INVITE_STEP = `הזמינו לכתוב אותה בשדה "הצעד הבא שלך" וללחוץ על "שליחת צעד", ואז נבדוק אותה יחד. אל תכתבו את המשוואה בעצמכם, ואל תגידו או תרמזו אם היא נכונה או לא.`;
+const INVITE_STEP = `הזמינו לכתוב רק אותה, בלי מילים, וללחוץ על "בדיקת הצעד", ואז נבדוק אותה יחד. אל תכתבו את המשוואה בעצמכם, ואל תגידו או תרמזו אם היא נכונה או לא.`;
 
 /** Keeps praise true: the model may only describe the change code recognized. */
 function praiseText({ stepDescription }: ReplyPlan): string {
@@ -94,7 +94,7 @@ const TASKS: Record<ReplyKind, (plan: ReplyPlan) => string> = {
   guide_invalid_step: (p) =>
     `התלמיד/ה כתב/ה את הצעד ${p.studentStep}, אבל הוא משנה את הפתרון של המשוואה ${p.currentEquation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, למשל להציב מספר כלשהו בשתי המשוואות ולהשוות.`,
   ask_rewrite: () =>
-    `לא הצלחנו לקרוא את מה שהתלמיד/ה כתב/ה בשדה הצעד (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`,
+    `לא הצלחנו לקרוא את הצעד שהתלמיד/ה כתב/ה (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`,
   celebrate: (p) =>
     `התלמיד/ה פתר/ה את המשוואה ${p.problem}. ברכו בחום ובקצרה, והציעו לבדוק את התשובה על ידי הצבה במשוואה המקורית. ${praiseText(p)}`,
   explain: (p) =>

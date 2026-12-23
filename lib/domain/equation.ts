@@ -1,4 +1,5 @@
 import nerdamer from "nerdamer";
+import { normalizeMath } from "./mathText";
 import { solutionOf } from "./solution";
 
 /** A linear expression a·x + b. */
@@ -11,19 +12,9 @@ export function nearlyEqual(p: number, q: number): boolean {
   return Math.abs(p - q) < EPSILON;
 }
 
-/**
- * Normalizes how Students type equations (spaces, unicode minus, ×, ÷, capital X)
- * and returns the canonical form, or null when the text is not a single
- * parsable equation in x.
- */
+/** The canonical form of an equation, or null when the text is not a single parsable equation in x. */
 export function parseEquation(text: string): string | null {
-  const normalized = text
-    .trim()
-    .replace(/[\u2212\u2013\u2014]/g, "-")
-    .replace(/[×·]/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/X/g, "x")
-    .replace(/\s+/g, "");
+  const normalized = normalizeMath(text);
   if (!normalized || !ALLOWED.test(normalized)) return null;
   const sides = normalized.split("=");
   if (sides.length !== 2 || !sides[0] || !sides[1]) return null;
