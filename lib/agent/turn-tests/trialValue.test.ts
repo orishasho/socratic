@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 /** One Invalid Step from the given equation. */
 async function invalidStep(equation: string, step: string, reply?: string) {

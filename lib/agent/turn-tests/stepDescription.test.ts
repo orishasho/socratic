@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 /** Submits one Step from `before` and returns what the Tutor was told about it. */
 async function submit(before: string, after: string) {

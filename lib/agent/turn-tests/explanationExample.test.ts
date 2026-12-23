@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { solutionOf } from "@/lib/domain/equation";
 import { generateProblem } from "@/lib/domain/generator";
-import type { DifficultyLevel, Problem, StudentInput } from "./session";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import type { DifficultyLevel, Problem, StudentInput } from "@/lib/agent/session";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 const question: StudentInput = { type: "message", text: "מה זה אומר להוסיף 11 לשני האגפים?" };
 

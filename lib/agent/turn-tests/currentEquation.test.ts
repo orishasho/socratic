@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { StudentInput } from "./session";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import type { StudentInput } from "@/lib/agent/session";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 const problem = { id: "demo-3", equation: "5x-4=2x+8", difficulty: 2 as const }; // Steps: 3x=12, x=4
 

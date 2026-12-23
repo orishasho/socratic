@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CALCULATE_SAFE_REPLY, SOLVED_SAFE_REPLY } from "@/lib/guardrails/guardReply";
-import type { MessageLabel, StudentInput } from "./session";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import type { MessageLabel, StudentInput } from "@/lib/agent/session";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 const problem = { id: "p", equation: "2x+9=3x+15", difficulty: 2 as const }; // Solution: -6
 

@@ -26,7 +26,7 @@ Code owns the teaching flow; the model only writes the wording.
 ## Layout
 
 - `lib/domain/` – pure domain logic (Problem generation, Step checking, next Step, Progress, Misconceptions). No LLM calls; fully unit-tested.
-- `lib/agent/` – the Tutor turn entry point (`takeTurn`), the teaching flow (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; no LLM calls), the model port, Message classification and the wording instructions.
+- `lib/agent/` – the Tutor turn entry point (`takeTurn`), the teaching flow (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; no LLM calls), the model port, Message classification and the wording instructions. Tests of a whole Tutor turn, named after a behaviour rather than a module, are in `turn-tests/`.
 - `lib/guardrails/` – Answer Leak detection and Repair.
 - `evals/` – Personas, Simulated Student, conversation runner, metrics, judge, CLI; results go to `evals/results/` (git-ignored).
 - `docs/build-log/` – dated entries: what broke, metric before, change, metric after. Add an entry whenever an eval reveals a failure.

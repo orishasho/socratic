@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAFE_REPLY, SOLVED_SAFE_REPLY } from "@/lib/guardrails/guardReply";
-import { startSession, takeTurn } from "./turn";
-import { scriptedModel } from "./testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
 
 const problem = { id: "demo-2", equation: "3x+5=2x-7", difficulty: 2 as const };
 const question = { type: "message", text: "מה זה אגף?" } as const;

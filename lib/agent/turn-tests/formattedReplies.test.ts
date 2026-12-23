@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { scriptedModel } from "./testing/scriptedModel";
-import { startSession, takeTurn } from "./turn";
+import { scriptedModel } from "@/lib/agent/testing/scriptedModel";
+import { startSession, takeTurn } from "@/lib/agent/turn";
 
 const problem = { id: "p", equation: "2x+11=8x-13", difficulty: 2 as const }; // Solution: 4
 const question = { type: "message", text: "מה זה אגף?" } as const;
