@@ -111,8 +111,8 @@ I built this in three days with Claude Code, which wrote most of the code, tests
 What kept that manageable is in the repo:
 
 - a [glossary](CONTEXT.md) and [project instructions](CLAUDE.md), so that code, tests and documents use the same words
-- [specs and tickets](.scratch) written before the code, one branch and pull request per piece of work
-- domain logic written test-first
+- [specs and tickets](.scratch) for the planned work. The first version went in as one large commit; the changes since then went through pull requests
+- unit tests for the domain logic, with test-first as the working rule
 - a hook that runs a small eval whenever the tutor's wording or the guardrail changes
 - a [build log](docs/build-log/README.md) with numbers before and after each change
 
