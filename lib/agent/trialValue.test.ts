@@ -41,4 +41,11 @@ describe("Tutor turn: substitution after an Invalid Step", () => {
     const { result } = await invalidStep("2x+3=11", "2x=14", "אז x=9, נכון?");
     expect(result.events).toContainEqual({ type: "wrong_equation", attempt: 0, detail: "x=9" });
   });
+
+  it("tells the leak check which equations in the draft are wrong, so quoting them isn't taken for a leak", async () => {
+    const model = scriptedModel({ tutor: () => "מה קרה ל-3 בין 2x+3=11 לבין 2x=14?" });
+    await takeTurn(startSession({ id: "p", equation: "2x+3=11", difficulty: 1 }), { type: "step", text: "2x=14" }, { model });
+    const { instruction } = model.calls.find((c) => c.role === "leakCheck")!;
+    expect(instruction).toMatch(/not correct for this problem[^\n]*: 2x=14\./);
+  });
 });

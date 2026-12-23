@@ -45,7 +45,7 @@ describe("Tutor turn: one field for Steps and Messages", () => {
     expect(result.state.stuckSignals).toBe(0);
   });
 
-  it.each(["למה מחליפים סימן?", "מה עושים עם 3x+5=2x-7?", "?", ":)"])("takes anything else as a Message: %s", async (text) => {
+  it.each(["למה מחליפים סימן?", "מה עושים עם 3x+5=2x-7?", ":)"])("takes anything else as a Message: %s", async (text) => {
     const { result } = await type(text);
     expect(result.events[0]).toEqual({ type: "message", label: "question" });
     expect(result.replyKind).toBe("explain");
@@ -58,6 +58,12 @@ describe("Tutor turn: one field for Steps and Messages", () => {
     expect(result.state.outcome).toBe("in_progress");
     expect(instruction).toContain("בדיקת הצעד");
     expect(instruction).not.toContain("בשדה");
+  });
+
+  it.each(["?", "??", " ?! ", "...?"])("takes question marks alone as a Stuck Signal, without asking the model: %s", async (text) => {
+    const { result } = await type(text, "off_topic");
+    expect(result.replyKind).toBe("hint");
+    expect(result.state.stuckSignals).toBe(1);
   });
 
   it("climbs the Hint Ladder when the Student writes that they don't know", async () => {

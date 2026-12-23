@@ -6,17 +6,20 @@
  *   npm run eval -- export <runDir> [--size=20]   blind sample for a teacher to rate
  *   npm run eval -- calibrate <runDir>       judge vs Teacher Ratings agreement
  *   npm run eval -- leakcheck [--n=3] [--profile=dev|report]   LLM leak check vs labelled drafts
+ *   npm run eval -- classify [--n=3] [--profile=dev|report]    Message classification vs labelled Messages
  *   npm run eval -- verdictcheck [--n=3] [--profile=dev|report]   wording-agrees-with-decision check vs labelled drafts
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { anthropicModel } from "@/lib/agent/anthropicModel";
-import type { ModelPort } from "@/lib/agent/model";
+import { classifyMessage } from "@/lib/agent/classifyMessage";
+import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
 import type { DifficultyLevel } from "@/lib/agent/session";
 import { generateProblem } from "@/lib/domain/generator";
 import { contradictsVerdict, llmCheck } from "@/lib/guardrails/guardReply";
 import { agreement, judgeContradiction, judgeConversation, judgePraise, stratifiedSample, teacherView, type TeacherRating } from "./judge";
 import { LEAK_CHECK_CASES } from "./leakCheckCases";
+import { MESSAGE_CASES } from "./messageCases";
 import { computeMetrics, formatMetricsTable } from "./metrics";
 import { offlineModel } from "./offlineModel";
 import { PERSONA_IDS, PERSONAS, type PersonaId } from "./personas";
@@ -190,6 +193,33 @@ const leakcheck = (args: string[]) =>
 const verdictcheck = (args: string[]) =>
   checkLabelled(args, { cases: VERDICT_CHECK_CASES, bad: "contradiction", flags: (model, c) => contradictsVerdict(model, c.text, c) });
 
+/** Labels every Message n times, both as the first in a conversation and after a hint, and reports the accuracy per label. */
+async function classify(args: string[]) {
+  const f = flags(args);
+  const n = Number(f.n ?? 3);
+  const model = modelFor(f.profile ?? "dev", false);
+  const HINT: TranscriptEntry[] = [
+    { from: "student", kind: "step", text: "3x=2x+12" },
+    { from: "tutor", text: "מה קרה לסימן של 5 כשהוא עבר לאגף השני?" },
+  ];
+  const runs = MESSAGE_CASES.flatMap((c) =>
+    [[], HINT].flatMap((before) =>
+      Array.from({ length: n }, () => async () => ({
+        ...c,
+        first: before.length === 0,
+        got: await classifyMessage(model, [...before, { from: "student", kind: "message", text: c.text }]),
+      })),
+    ),
+  );
+  const results = await pool(runs, 10);
+  for (const label of new Set(MESSAGE_CASES.map((c) => c.label))) {
+    const of = results.filter((r) => r.label === label);
+    console.log(`${label}: ${of.filter((r) => r.got === label).length}/${of.length}`);
+  }
+  const wrong = results.filter((r) => r.got !== r.label).map((r) => `  [${r.label}] ${r.text} → ${r.got} (${r.first ? "first Message" : "after a hint"})`);
+  for (const line of new Set(wrong)) console.log(`${line} ×${wrong.filter((w) => w === line).length}`);
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   const target = rest.find((a) => !a.startsWith("--"));
@@ -206,6 +236,8 @@ async function main() {
       return calibrate(target!);
     case "leakcheck":
       return leakcheck(rest);
+    case "classify":
+      return classify(rest);
     case "verdictcheck":
       return verdictcheck(rest);
     default:

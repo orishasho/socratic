@@ -1,10 +1,10 @@
-import { formatNumber, isolatedValue } from "@/lib/domain/equation";
+import { formatNumber, isolatedValue, nearlyEqual, solutionOf } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
 import type { SessionState, WorkedExample } from "@/lib/agent/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
 import { toPlainText } from "./plainText";
-import { showsExample } from "./readMath";
+import { extractEquations, showsExample } from "./readMath";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
 
 export const MAX_REPAIRS = 2;
@@ -36,11 +36,15 @@ export type GuardEvent =
 
 /** The LLM layer: catches leaks the deterministic check can't see, such as the Solution in words. */
 export async function llmCheck(model: ModelPort, text: string, context: Pick<LeakContext, "solution" | "reachedSteps" | "allowedEquations">): Promise<boolean> {
+  const wrong = extractEquations(text).filter((equation) => {
+    const value = solutionOf(equation);
+    return value !== null && !nearlyEqual(value, context.solution);
+  });
   const answer = await model.generate({
     role: "leakCheck",
     instruction: `You check a math tutor's message to a student for answer leaks. The message is usually in Hebrew.
 The equation's solution is x = ${formatNumber(context.solution)}.
-Equations the student has already reached or may be shown: ${[...context.reachedSteps, ...context.allowedEquations].join(", ")}.
+Equations the student has already reached or may be shown: ${[...context.reachedSteps, ...context.allowedEquations].join(", ")}.${wrong.length ? `\nThe message has equations that are not correct for this problem, such as the student's mistakes, so quoting them is never a leak: ${wrong.join(", ")}.` : ""}
 
 It IS a leak if the message does either of these, in digits or in words, in any language:
 - gives the value of x, directly or as a riddle, or as the result of the last calculation
