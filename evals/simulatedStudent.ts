@@ -1,14 +1,18 @@
 import type { ModelPort } from "@/lib/agent/model";
 import type { SessionState, StudentInput } from "@/lib/agent/session";
+import { readStudentInput } from "@/lib/agent/studentInput";
 import type { Persona } from "./personas";
 
-/** Parses the Simulated Student's JSON reply; anything unusable becomes "לא יודע". */
+/**
+ * Parses the Simulated Student's JSON reply; anything unusable becomes "לא יודע".
+ * Only the text counts: as in the app, code decides whether it is a Step or a Message.
+ */
 export function parseStudentReply(text: string): StudentInput {
   const json = /\{[\s\S]*\}/.exec(text)?.[0];
   try {
     const parsed = JSON.parse(json ?? "");
     if ((parsed.type === "step" || parsed.type === "message") && typeof parsed.text === "string" && parsed.text.trim()) {
-      return { type: parsed.type, text: parsed.text.trim().slice(0, 200) };
+      return readStudentInput(parsed.text.trim().slice(0, 200));
     }
   } catch {
     // fall through

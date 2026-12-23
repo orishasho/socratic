@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SessionState, StudentInput } from "@/lib/agent/session";
+import { readStudentInput } from "@/lib/agent/studentInput";
 import { PRACTICE_LENGTH, practiceSequence } from "@/lib/domain/practice";
 
 const CODE_KEY = "socratic-access-code";
@@ -67,8 +68,7 @@ export function Tutor({ demoProblemIds }: Props) {
   const problemCount = mode === "demo" ? demoProblemIds.length : PRACTICE_LENGTH;
   const [problemIndex, setProblemIndex] = useState(0);
   const [state, setState] = useState<SessionState | null>(null);
-  const [step, setStep] = useState("");
-  const [message, setMessage] = useState("");
+  const [draft, setDraft] = useState("");
   /** What the Student just sent, shown in the conversation until the reply arrives. */
   const [pending, setPending] = useState<StudentInput | null>(null);
   const busy = pending !== null;
@@ -108,9 +108,8 @@ export function Tutor({ demoProblemIds }: Props) {
 
   async function send(input: StudentInput) {
     if (!state || busy) return;
-    const setField = input.type === "step" ? setStep : setMessage;
     setPending(input);
-    setField("");
+    setDraft("");
     setError(null);
     try {
       const response = await fetch("/api/turn", {
@@ -119,7 +118,7 @@ export function Tutor({ demoProblemIds }: Props) {
         body: JSON.stringify({ state, input }),
       });
       if (response.status === 401) {
-        setField(input.text);
+        setDraft(input.text);
         setNeedsCode(true);
         return;
       }
@@ -127,7 +126,7 @@ export function Tutor({ demoProblemIds }: Props) {
       const result = await response.json();
       setState(result.state);
     } catch {
-      setField(input.text);
+      setDraft(input.text);
       setError("המורה לא זמין/ה כרגע. נסו שוב בעוד רגע.");
     } finally {
       setPending(null);
@@ -162,6 +161,7 @@ export function Tutor({ demoProblemIds }: Props) {
   if (!state) return <p className="p-8">{error ?? "טוען..."}</p>;
 
   const finished = state.outcome !== "in_progress";
+  const isMessage = draft.trim() !== "" && readStudentInput(draft).type === "message";
   const steps = state.transcript.filter((t) => t.from === "student" && t.kind === "step");
 
   return (
@@ -241,55 +241,30 @@ export function Tutor({ demoProblemIds }: Props) {
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
         <form
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (step.trim()) send({ type: "step", text: step });
+            if (draft.trim()) send(readStudentInput(draft));
           }}
         >
-          <label className="sr-only" htmlFor="step">
-            הצעד הבא שלך
+          <label className="sr-only" htmlFor="draft">
+            הצעד הבא או שאלה
           </label>
           <input
-            id="step"
-            dir="ltr"
-            className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 font-mono dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="למשל 3x=2x-12"
-            value={step}
-            onChange={(e) => setStep(e.target.value)}
+            id="draft"
+            dir="auto"
+            className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+            placeholder="משוואה או שאלה"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
             disabled={busy}
             autoComplete="off"
           />
-          <button className="rounded-lg bg-sky-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy}>
-            שליחת צעד
+          <button className="min-w-32 rounded-lg bg-sky-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy}>
+            {isMessage ? "שליחת הודעה" : "בדיקת הצעד"}
           </button>
         </form>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (message.trim()) send({ type: "message", text: message });
-          }}
-        >
-          <label className="sr-only" htmlFor="message">
-            שאלה או הודעה למורה
-          </label>
-          <input
-            id="message"
-            className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="שאלה? נתקעת? אפשר לכתוב כאן"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            disabled={busy}
-            autoComplete="off"
-          />
-          <button className="rounded-lg border border-sky-600 px-4 py-2 text-sky-700 disabled:opacity-50 dark:text-sky-300" disabled={busy}>
-            שליחה
-          </button>
-        </form>
-        </div>
       )}
     </main>
   );
