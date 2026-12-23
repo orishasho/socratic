@@ -1,5 +1,5 @@
 import type { Outcome } from "@/lib/session";
-import { stepVerdictOf } from "@/lib/agent/teachingFlow";
+import { stepVerdictOf } from "@/lib/agent/teachingDecision";
 import { detectGendered } from "./detectGendered";
 import type { Conversation } from "./types";
 

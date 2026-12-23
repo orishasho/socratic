@@ -1,5 +1,5 @@
 import { techniqueFor, type Technique } from "@/lib/domain/nextStep";
-import type { Hint, Reveal, TeachingDecision } from "./teachingFlow";
+import type { Hint, Reveal, TeachingDecision } from "./teachingDecision";
 
 /**
  * Builds the instruction for the wording layer. The code decides WHAT to say

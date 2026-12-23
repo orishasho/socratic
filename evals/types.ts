@@ -1,4 +1,4 @@
-import type { ReplyKind } from "@/lib/agent/teachingFlow";
+import type { ReplyKind } from "@/lib/agent/teachingDecision";
 import type { Problem } from "@/lib/domain/problem";
 import type { Outcome, StudentInput, TutorEvent } from "@/lib/session";
 

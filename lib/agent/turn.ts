@@ -3,7 +3,8 @@ import { classifyMessage } from "./classifyMessage";
 import { tutorInstruction } from "./instructions";
 import type { ModelPort } from "@/lib/model/modelPort";
 import type { SessionState, StudentInput, TutorEvent } from "@/lib/session";
-import { decide, eventsOf, exampleOf, replyKindOf, stepVerdictOf, trialValueOf, type ReplyKind } from "./teachingFlow";
+import { decide } from "./teachingFlow";
+import { eventsOf, exampleOf, replyKindOf, stepVerdictOf, trialValueOf, type ReplyKind } from "./teachingDecision";
 
 export { startSession } from "./teachingFlow";
 
