@@ -3,7 +3,7 @@ import { explanationExample, nextStep, similarEquation, techniqueFor } from "@/l
 import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
-import { guardReply } from "@/lib/guardrails/guardReply";
+import { guardReply, type ReplyContext } from "@/lib/guardrails/guardReply";
 import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
 import { classifyMessage } from "./classifyMessage";
 import { describeStep } from "./describeStep";
@@ -21,6 +21,8 @@ export type TurnResult = {
   events: TutorEvent[];
   /** Drafts the guardrail rejected, for the evals only: they may contain the Solution, so never send them to the Student. */
   rejectedDrafts: string[];
+  /** What the reply was checked against, so the evals can re-check it the same way. Not for the Student either. */
+  replyContext: ReplyContext;
 };
 
 export function startSession(problem: Problem): SessionState {
@@ -60,22 +62,8 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       instruction: extra ? `${instruction}\n\n${extra}` : instruction,
       transcript: decision.state.transcript,
     });
-  const example = decision.plan.hint?.example;
-  const guarded = await guardReply({
-    draft: await write(),
-    model: deps.model,
-    regenerate: write,
-    context: {
-      solution: state.problem.solution,
-      currentEquation: decision.state.currentEquation,
-      reachedSteps: decision.state.reachedSteps,
-      allowedEquations: allowedEquations(decision.events),
-      exampleEquation: allowedEquations(decision.events)[0],
-      mustShow: decision.plan.exampleShown ? undefined : example,
-      studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
-      tutorTexts: tutorTexts(withInput),
-    },
-  });
+  const replyContext: ReplyContext = { session: decision.state, example: exampleIn(decision.plan) };
+  const guarded = await guardReply({ write, model: deps.model, context: replyContext });
 
   const events = [...decision.events, ...guarded.events];
   const final: SessionState = {
@@ -83,19 +71,19 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
     transcript: [...decision.state.transcript, { from: "tutor", text: guarded.reply }],
     events: [...decision.state.events, ...events],
   };
-  return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events, rejectedDrafts: guarded.rejectedDrafts };
+  return {
+    reply: guarded.reply,
+    replyKind: decision.plan.kind,
+    state: final,
+    events,
+    rejectedDrafts: guarded.rejectedDrafts,
+    replyContext,
+  };
 }
 
-export function tutorTexts(state: SessionState): string[] {
-  return state.transcript.flatMap((e) => (e.from === "tutor" ? [e.text] : []));
-}
-
-/** Equations a reply may state although the Student hasn't reached them: this turn's Worked Example. */
-export function allowedEquations(events: TutorEvent[]): string[] {
-  return events.flatMap((e) => {
-    if (e.type === "hint" && e.example) return [e.example.equation, e.example.nextStep];
-    return e.type === "explanation_example" ? [e.equation] : [];
-  });
+/** The Worked Example the Tutor was given this turn, for a hint or for an explanation. */
+function exampleIn({ hint, explanationExample }: ReplyPlan): ReplyContext["example"] {
+  return hint?.example ?? (explanationExample ? { equation: explanationExample } : undefined);
 }
 
 function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): ReplyPlan {

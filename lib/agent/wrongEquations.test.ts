@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAFE_REPLY } from "@/lib/guardrails/guardReply";
+import { checkReply, SAFE_REPLY } from "@/lib/guardrails/guardReply";
 import type { StudentInput } from "./session";
 import { scriptedModel } from "./testing/scriptedModel";
 import { startSession, takeTurn } from "./turn";
@@ -57,6 +57,27 @@ describe("Tutor turn: wrong equations", () => {
     const draft = "השוו בין 2x+11=8x-13 לבין 11=6x+13: מה השתנה?";
     const { result } = await reply(draft, { type: "step", text: "11=6x+13" });
     expect(result.reply).toBe(draft);
+  });
+});
+
+describe("Tutor turn: re-checking the delivered reply for the evals", () => {
+  // The Worked Example of this turn is 3x+1=x+7, so its Solution is 3. The Solution of x+2=10 is 8.
+  const example = "x+2=10";
+
+  it("counts a wrong example, even when the delivered reply contains it", async () => {
+    const { result } = await reply(`למשל, ${example}.`);
+    expect(result.reply).toContain(example);
+
+    // It would be excused if this turn's reply counted as an earlier one.
+    const check = checkReply(`ב-3x+1=x+7 יש x בשני האגפים, וגם ב-${example}.`, result.replyContext);
+
+    expect(check.incorrect).toEqual([example]);
+  });
+
+  it("finds an Answer Leak", async () => {
+    const { result } = await reply("בסדר.");
+    expect(checkReply("אז x=4", result.replyContext).leaked).toBe(true);
+    expect(checkReply(result.reply, result.replyContext).leaked).toBe(false);
   });
 });
 
