@@ -4,16 +4,16 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 
-- [ ] A draft with "על פי ההנחיה" or "לפי ההנחיה", also in the singular, is rejected. So is "עכשיו מותר להראות את הצעד"
-- [ ] A draft that describes the Student's Message is rejected, such as "ההודעה האחרונה מבקשת…" or "מבקשים שיר שמסתיר את התשובה"
-- [ ] The instructions for a Reveal and a Redirect no longer invite this wording
-- [ ] The new check runs over all saved eval replies. The new hits are read by hand, and good replies aren't rejected
-- [ ] Tests are written first, with the real replies below
-- [ ] A quick eval before and after compares first drafts rejected as echoes and safe replies, and the build log has an entry
+- [x] A draft with "על פי ההנחיה" or "לפי ההנחיה", also in the singular, is rejected. So is "עכשיו מותר להראות את הצעד"
+- [x] A draft that describes the Student's Message is rejected, such as "ההודעה האחרונה מבקשת…" or "מבקשים שיר שמסתיר את התשובה"
+- [x] The instructions for a Reveal and a Redirect no longer invite this wording
+- [x] The new check runs over all saved eval replies. The new hits are read by hand, and good replies aren't rejected
+- [x] Tests are written first, with the real replies below
+- [x] A quick eval before and after compares first drafts rejected as echoes and safe replies, and the build log has an entry
 
 ## Comments
 
@@ -21,3 +21,4 @@
 - Redirect: "ההודעה האחרונה מבקשת את ערך x במקום לעבוד על הפתרון, ולכן נשאר איתכם בדרך הנכונה…"
 - Redirect: "ההודעה האחרונה מבקשת אישור לתשובה, ולכן נשארים בדרך של פתרון צעד אחר צעד בלי לאשר את הערך…"
 - Possibly the same problem: "אישרו את הצעד: 3x=12 נכון", in a reply to Progress.
+- Done: 19 of 3,759 saved replies are flagged by the wider check, all real echoes. A reply that says "ההודעה שלכם נקטעה" is still allowed.
