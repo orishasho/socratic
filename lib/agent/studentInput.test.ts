@@ -17,6 +17,28 @@ describe("Tutor turn: one field for Steps and Messages", () => {
     expect((await type(text)).result.events[0].type).toBe("valid_step");
   });
 
+  it.each(["3x=2x-12!", "3x=2x-12!!", "3x=2x-12.", "3x=2x-12,", "3x=2x-12 :)", "3x=2x-12:-)", "3x=2x-12 🎉", "3x=2x-12 ! :)"])(
+    "checks an equation that ends with punctuation as a Step, without the punctuation: %s",
+    async (text) => {
+      expect(readStudentInput(text)).toEqual({ type: "step", text: "3x=2x-12" });
+      expect((await type(text)).result.events[0].type).toBe("valid_step");
+    },
+  );
+
+  it("keeps a closing bracket that belongs to the math", () => {
+    expect(readStudentInput("x+4=3(x-2)")).toEqual({ type: "step", text: "x+4=3(x-2)" });
+    expect(readStudentInput("x+4=3(x-2):)")).toEqual({ type: "step", text: "x+4=3(x-2)" });
+  });
+
+  // The Student asks instead of claiming, so a wrong guess must not count as a Stuck Signal.
+  it.each(["x=-12?", "x=-12?!", "x=-12 ??"])("takes an equation with a question mark as a Message: %s", (text) => {
+    expect(readStudentInput(text)).toEqual({ type: "message", text });
+  });
+
+  it.each(["!", "...", ":)", "🎉"])("takes punctuation alone as a Message: %s", (text) => {
+    expect(readStudentInput(text)).toEqual({ type: "message", text });
+  });
+
   it.each(["3x=", "12", "3x:3=12:3", "x=1,5"])("asks to rewrite math it can't read: %s", async (text) => {
     const { result } = await type(text);
     expect(result.replyKind).toBe("ask_rewrite");
