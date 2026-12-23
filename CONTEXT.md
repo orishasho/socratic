@@ -68,6 +68,10 @@ A turn that shows the Student is stuck: an Invalid Step, a Detour, "I don't know
 The Tutor asking the Student to submit an equation they wrote in a Message as a Step. It never says whether the equation is valid, and it is not a Stuck Signal.
 _Avoid_: Step detection, auto-submit
 
+**Teaching Decision**:
+What code decides about one Student turn: what happened, and what help the Tutor gives. The model only words it.
+_Avoid_: Plan, action
+
 ### Hints and disclosure
 
 **Hint Ladder**:
