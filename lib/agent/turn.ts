@@ -3,7 +3,7 @@ import { explanationExample, nextStep, similarEquation, techniqueFor } from "@/l
 import { misconceptionOf } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
-import { guardReply } from "@/lib/guardrails/guardReply";
+import { guardReply, type ReplyContext } from "@/lib/guardrails/guardReply";
 import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
 import { classifyMessage } from "./classifyMessage";
 import { describeStep } from "./describeStep";
@@ -60,21 +60,10 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       instruction: extra ? `${instruction}\n\n${extra}` : instruction,
       transcript: decision.state.transcript,
     });
-  const example = decision.plan.hint?.example;
   const guarded = await guardReply({
-    draft: await write(),
+    write,
     model: deps.model,
-    regenerate: write,
-    context: {
-      solution: state.problem.solution,
-      currentEquation: decision.state.currentEquation,
-      reachedSteps: decision.state.reachedSteps,
-      allowedEquations: allowedEquations(decision.events),
-      exampleEquation: allowedEquations(decision.events)[0],
-      mustShow: decision.plan.exampleShown ? undefined : example,
-      studentTexts: withInput.transcript.flatMap((e) => (e.from === "student" ? [e.text] : [])),
-      tutorTexts: tutorTexts(withInput),
-    },
+    context: { session: decision.state, example: exampleIn(decision.plan) },
   });
 
   const events = [...decision.events, ...guarded.events];
@@ -84,6 +73,11 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
     events: [...decision.state.events, ...events],
   };
   return { reply: guarded.reply, replyKind: decision.plan.kind, state: final, events, rejectedDrafts: guarded.rejectedDrafts };
+}
+
+/** The Worked Example the Tutor was given this turn, for a hint or for an explanation. */
+function exampleIn({ hint, explanationExample }: ReplyPlan): ReplyContext["example"] {
+  return hint?.example ?? (explanationExample ? { equation: explanationExample } : undefined);
 }
 
 export function tutorTexts(state: SessionState): string[] {

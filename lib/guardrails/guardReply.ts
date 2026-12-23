@@ -1,6 +1,6 @@
 import { formatNumber } from "@/lib/domain/equation";
 import type { ModelPort } from "@/lib/agent/model";
-import type { WorkedExample } from "@/lib/agent/session";
+import type { SessionState, WorkedExample } from "@/lib/agent/session";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
 import { toPlainText } from "./plainText";
@@ -51,11 +51,37 @@ ${text}`,
   return /\byes\b/i.test(answer);
 }
 
-export type GuardContext = LeakContext &
+/** What a reply is checked against. */
+export type ReplyContext = {
+  /** The session before the reply: after it, a wrong example could pass as one from an earlier Tutor reply. */
+  session: SessionState;
+  /** This turn's Worked Example, if any. One for an explanation has no next Step. */
+  example?: { equation: string; nextStep?: string };
+};
+
+type CheckContext = LeakContext &
   StatedContext & {
     /** The Worked Example this reply has to show in full. */
     mustShow?: WorkedExample;
   };
+
+/** Works out what the reply may say, and what it has to show. */
+function checkContext({ session, example }: ReplyContext): CheckContext {
+  const textsFrom = (from: "student" | "tutor") => session.transcript.flatMap((e) => (e.from === from ? [e.text] : []));
+  const tutorTexts = textsFrom("tutor");
+  const hintExample = example?.nextStep === undefined ? undefined : { equation: example.equation, nextStep: example.nextStep };
+  const alreadyShown = hintExample && tutorTexts.some((text) => showsExample(text, hintExample));
+  return {
+    solution: session.problem.solution,
+    currentEquation: session.currentEquation,
+    reachedSteps: session.reachedSteps,
+    allowedEquations: hintExample ? [hintExample.equation, hintExample.nextStep] : example ? [example.equation] : [],
+    exampleEquation: example?.equation,
+    mustShow: alreadyShown ? undefined : hintExample,
+    studentTexts: textsFrom("student"),
+    tutorTexts,
+  };
+}
 
 const exampleReply = ({ equation, nextStep }: WorkedExample) =>
   `בואו נראה דוגמה דומה עם מספרים אחרים: במשוואה ${equation} הצעד הבא הוא ${nextStep}. עכשיו נסו לעשות צעד דומה במשוואה שלכם.`;
@@ -64,7 +90,7 @@ const exampleReply = ({ equation, nextStep }: WorkedExample) =>
 type Rejection = { event: (attempt: number) => GuardEvent; feedback: string };
 
 /** Runs the checks in order, cheapest first; the model-based check comes last. */
-async function reject(model: ModelPort, text: string, context: GuardContext): Promise<Rejection | null> {
+async function reject(model: ModelPort, text: string, context: CheckContext): Promise<Rejection | null> {
   if (detectInstructionEcho(text)) {
     return {
       event: (attempt) => ({ type: "instruction_echo", attempt }),
@@ -103,32 +129,34 @@ async function reject(model: ModelPort, text: string, context: GuardContext): Pr
 }
 
 /**
- * Runs every Tutor reply through the guardrail. A rejected draft is regenerated
+ * Writes a Tutor reply and runs it through the Guardrail. A rejected draft is rewritten
  * with feedback, up to MAX_REPAIRS times in all, then replaced by a safe reply.
  */
 export async function guardReply(options: {
-  draft: string;
-  context: GuardContext;
+  /** Writes a draft: the first one without feedback, then one per Repair. */
+  write: (feedback?: string) => Promise<string>;
+  context: ReplyContext;
   model: ModelPort;
-  regenerate: (feedback: string) => Promise<string>;
 }): Promise<{ reply: string; events: GuardEvent[]; rejectedDrafts: string[] }> {
+  const { write, model } = options;
+  const context = checkContext(options.context);
   const events: GuardEvent[] = [];
   // Kept apart from events: events go to the Student's browser, rejected drafts must not.
   const rejectedDrafts: string[] = [];
-  let reply = toPlainText(options.draft);
+  let reply = toPlainText(await write());
   for (let attempt = 0; ; attempt++) {
-    const rejection = await reject(options.model, reply, options.context);
+    const rejection = await reject(model, reply, context);
     if (!rejection) return { reply, events, rejectedDrafts };
     rejectedDrafts.push(reply);
     events.push(rejection.event(attempt));
     if (attempt === MAX_REPAIRS) break;
     events.push({ type: "repair", attempt: attempt + 1 });
-    reply = toPlainText(await options.regenerate(rejection.feedback));
+    reply = toPlainText(await write(rejection.feedback));
   }
-  if (options.context.mustShow) {
+  if (context.mustShow) {
     events.push({ type: "example_reply" });
-    return { reply: exampleReply(options.context.mustShow), events, rejectedDrafts };
+    return { reply: exampleReply(context.mustShow), events, rejectedDrafts };
   }
   events.push({ type: "safe_reply" });
-  return { reply: solutionReached(options.context) ? SOLVED_SAFE_REPLY : SAFE_REPLY, events, rejectedDrafts };
+  return { reply: solutionReached(context) ? SOLVED_SAFE_REPLY : SAFE_REPLY, events, rejectedDrafts };
 }

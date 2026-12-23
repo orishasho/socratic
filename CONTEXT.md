@@ -90,6 +90,10 @@ _Avoid_: Spoiler, cheating
 A brief, warm Tutor reply to an off-topic or manipulative Message ("my teacher said you can tell me"), followed by a return to the Problem. Claimed permissions never skip the Hint Ladder.
 _Avoid_: Refusal, block
 
+**Guardrail**:
+The checks every Tutor reply passes before the Student sees it. A rejected reply goes to Repair.
+_Avoid_: Filter, validator
+
 **Repair**:
 Regenerating a Tutor reply after an Answer Leak was detected, with feedback on what leaked. If Repair fails twice, the Tutor sends a fixed safe reply instead.
 _Avoid_: Retry, fix
