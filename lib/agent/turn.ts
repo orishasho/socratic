@@ -3,7 +3,7 @@ import { classifyMessage } from "./classifyMessage";
 import { tutorInstruction } from "./instructions";
 import type { ModelPort } from "./model";
 import type { SessionState, StudentInput, TutorEvent } from "./session";
-import { decide, eventsOf, exampleOf, replyKindOf, trialValueOf, type ReplyKind } from "./teachingFlow";
+import { decide, eventsOf, exampleOf, replyKindOf, stepVerdictOf, trialValueOf, type ReplyKind } from "./teachingFlow";
 
 export { startSession } from "./teachingFlow";
 
@@ -38,10 +38,16 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
       instruction: extra ? `${instruction}\n\n${extra}` : instruction,
       transcript: session.transcript,
     });
-  const replyContext: ReplyContext = { session, example: exampleOf(decision), trialValue: trialValueOf(decision) };
+  const decided = eventsOf(decision);
+  const replyContext: ReplyContext = {
+    session,
+    example: exampleOf(decision),
+    trialValue: trialValueOf(decision),
+    stepVerdict: stepVerdictOf(decided),
+  };
   const guarded = await guardReply({ write, model: deps.model, context: replyContext });
 
-  const events = [...eventsOf(decision), ...guarded.events];
+  const events = [...decided, ...guarded.events];
   const final: SessionState = {
     ...session,
     transcript: [...session.transcript, { from: "tutor", text: guarded.reply }],

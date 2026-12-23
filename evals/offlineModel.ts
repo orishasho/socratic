@@ -17,6 +17,7 @@ export const offlineModel: ModelPort = {
         return "off_topic";
       }
       case "leakCheck":
+      case "verdictCheck":
         return "NO";
       case "judge":
         return "3";

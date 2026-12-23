@@ -13,6 +13,7 @@ export function scriptedModel(responders: Partial<Record<ModelRequest["role"], R
     tutor: () => "בואו נחשוב על זה יחד.",
     classifier: () => "question",
     leakCheck: () => "NO",
+    verdictCheck: () => "NO",
     simulatedStudent: () => '{"type":"message","text":"לא יודע"}',
     judge: () => "3",
   };

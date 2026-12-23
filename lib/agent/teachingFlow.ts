@@ -4,7 +4,7 @@ import { misconceptionOf, type Misconception } from "@/lib/domain/misconception"
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
 import { trialValue } from "@/lib/domain/trialValue";
-import type { ReplyContext } from "@/lib/guardrails/guardReply";
+import type { ReplyContext, StepVerdict } from "@/lib/guardrails/guardReply";
 import { extractEquations, sameStep, showsExample } from "@/lib/guardrails/readMath";
 import { describeStep } from "./describeStep";
 import type { HintLevel, MessageLabel, Outcome, Problem, SessionState, TutorEvent, WorkedExample } from "./session";
@@ -278,4 +278,11 @@ export function exampleOf(decision: TeachingDecision): ReplyContext["example"] {
 /** The number the Tutor may suggest substituting this turn. */
 export function trialValueOf(decision: TeachingDecision): number | undefined {
   return decision.happened === "invalid_step" ? decision.trialValue : undefined;
+}
+
+/** What code decided about the Step this turn is about, read from its events so the evals can use it too. None on a Reveal, which is about another Step. */
+export function stepVerdictOf(events: TutorEvent[]): StepVerdict | undefined {
+  if (events.some((e) => e.type === "reveal")) return undefined;
+  for (const e of events) if (e.type === "valid_step" || e.type === "invalid_step") return { step: e.equation, valid: e.type === "valid_step" };
+  return undefined;
 }

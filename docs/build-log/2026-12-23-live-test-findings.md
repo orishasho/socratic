@@ -28,3 +28,20 @@ After an Invalid Step, the instruction suggested substituting "any number" in bo
 | ...with a number that tells the equations apart | 14 (58%) | 18 (86%) |
 
 Quick eval: hint correctness 100% → 100%, safe replies 0% → 0%.
+
+## Replies that contradicted the code
+
+Twice, the model disagreed with a Step that code had judged correctly: it approved the wrong `3x+6=x+4` and doubted the correct `3x=x+10`. Nothing compared the wording with the Teaching Decision.
+
+- **Change:** a second LLM check in the Guardrail, only for replies to a Step: does the wording fit what code decided? Code still decides; the model only reads the Hebrew. A rejected draft goes to Repair with the right verdict, and the safe reply now fits it too.
+
+| Check, on Haiku 5.5 | Result |
+|---|---|
+| Labelled contradictions missed (10 drafts, 5 runs each) | 1/50 |
+| Good replies wrongly flagged (12 drafts, 5 runs each) | 0/60 |
+| Flagged in 981 delivered replies of earlier evals | 8 (0.8%) |
+| Median time per turn, without → with | 1.9 → 2.0 s |
+
+- The wording of the check was tuned on the labelled drafts, so those numbers are optimistic. The 981 replies include 491 that were used while tuning.
+- Read by hand, the 8 are a mix of real doubts about a correct Step ("כדאי לבדוק את הצעד הזה") and harmless replies. An earlier word search had found none, so the fault is more common than it looked, though still rare.
+- Quick eval: no contradictions in first drafts, safe replies 0% → 0%. Too small to show the effect.

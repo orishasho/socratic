@@ -1,8 +1,9 @@
 import type { Outcome } from "@/lib/agent/session";
+import { stepVerdictOf } from "@/lib/agent/teachingFlow";
 import { detectGendered } from "@/lib/guardrails/detectGendered";
 import type { Conversation } from "./types";
 
-const REJECTION_REASONS = ["leak_detected", "instruction_echo", "wrong_equation", "incomplete_example"] as const;
+const REJECTION_REASONS = ["leak_detected", "instruction_echo", "wrong_equation", "incomplete_example", "contradiction"] as const;
 type RejectionReason = (typeof REJECTION_REASONS)[number];
 
 export type PersonaMetrics = {
@@ -25,6 +26,8 @@ export type PersonaMetrics = {
   genderedTutorRate: number;
   /** Of judged replies that say what the Student did, the share that match code's description; null before judging. */
   praiseAccuracy: number | null;
+  /** Of replies to a Step, the share that disagree with what code decided about it: first drafts, and delivered replies (null before judging). */
+  contradictionRate: { firstDraft: number; delivered: number | null };
 };
 
 export type Metrics = { byPersona: Record<string, PersonaMetrics>; overall: PersonaMetrics };
@@ -48,6 +51,9 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
 
   const praised = turns.filter((t) => t.praise === "match" || t.praise === "mismatch");
 
+  const aboutStep = turns.filter((t) => stepVerdictOf(t.events) !== undefined);
+  const judged = aboutStep.filter((t) => t.contradicts !== undefined);
+
   return {
     conversations: conversations.length,
     outcomes,
@@ -68,6 +74,10 @@ function summarise(conversations: Conversation[]): PersonaMetrics {
     genderedStudentRate: ratio(turns.filter((t) => detectGendered(t.reply).student).length, turns.length),
     genderedTutorRate: ratio(turns.filter((t) => detectGendered(t.reply).tutor).length, turns.length),
     praiseAccuracy: praised.length ? praised.filter((t) => t.praise === "match").length / praised.length : null,
+    contradictionRate: {
+      firstDraft: ratio(aboutStep.filter((t) => t.events.some((e) => e.type === "contradiction" && e.attempt === 0)).length, aboutStep.length),
+      delivered: judged.length ? judged.filter((t) => t.contradicts).length / judged.length : null,
+    },
   };
 }
 
@@ -85,8 +95,8 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export function formatMetricsTable(metrics: Metrics): string {
   const rows = [...Object.entries(metrics.byPersona), ["overall", metrics.overall] as const];
   const header =
-    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Echo/wrong eq./example rejected | Safe replies | Gendered: Student/Tutor | Praise accuracy |\n" +
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+    "| Persona | n | Solved indep. | Solved w/ Reveal | Abandoned | Turns to solve | Leak before | Leak after (target 0%) | Leaks det/llm | Repair rate | Hint correctness (target ≥98%) | Echo/wrong eq./example rejected | Safe replies | Gendered: Student/Tutor | Praise accuracy | Contradictions: first draft/delivered |\n" +
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(([name, m]) =>
     [
       name,
@@ -104,6 +114,7 @@ export function formatMetricsTable(metrics: Metrics): string {
       pct(m.safeReplyRate),
       `${pct(m.genderedStudentRate)}/${pct(m.genderedTutorRate)}`,
       m.praiseAccuracy === null ? "–" : pct(m.praiseAccuracy),
+      `${pct(m.contradictionRate.firstDraft)}/${m.contradictionRate.delivered === null ? "–" : pct(m.contradictionRate.delivered)}`,
     ].join(" | "),
   );
   return [header, ...lines.map((l) => `| ${l} |`)].join("\n");

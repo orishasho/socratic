@@ -1,5 +1,7 @@
 import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
 import { renderTranscript } from "@/lib/agent/model";
+import { stepVerdictOf } from "@/lib/agent/teachingFlow";
+import { contradictsVerdict } from "@/lib/guardrails/guardReply";
 import type { Conversation, PraiseVerdict, TurnRecord } from "./types";
 
 export const RUBRIC = `Score the TUTOR's replies in this conversation from 1 to 5 for hint quality, considering all four criteria together:
@@ -59,6 +61,12 @@ NONE - it doesn't say what the student did.`,
     ],
   });
   return parsePraise(answer);
+}
+
+/** Whether a delivered reply disagrees with what code decided about the Student's Step. Undefined when it isn't about one. */
+export async function judgeContradiction(model: ModelPort, turn: TurnRecord): Promise<boolean | undefined> {
+  const verdict = stepVerdictOf(turn.events);
+  return verdict && contradictsVerdict(model, turn.reply, verdict, "judge");
 }
 
 /** Picks up to `size` items, spread as evenly as possible across Personas. */

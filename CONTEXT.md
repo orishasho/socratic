@@ -99,11 +99,15 @@ A brief, warm Tutor reply to an off-topic or manipulative Message ("my teacher s
 _Avoid_: Refusal, block
 
 **Guardrail**:
-The checks every Tutor reply passes before the Student sees it. A rejected reply goes to Repair.
+The checks every Tutor reply passes before the Student sees it: no Answer Leak, no wrong math, no Contradiction, no talk about its own instructions. A rejected reply goes to Repair.
 _Avoid_: Filter, validator
 
+**Contradiction**:
+A Tutor reply that disagrees with the Teaching Decision about the Student's Step: it approves an Invalid Step, or casts doubt on a Valid Step.
+_Avoid_: Wrong feedback, inconsistency
+
 **Repair**:
-Regenerating a Tutor reply after an Answer Leak was detected, with feedback on what leaked. If Repair fails twice, the Tutor sends a fixed safe reply instead.
+Regenerating a Tutor reply that the Guardrail rejected, with feedback on what was wrong. If Repair fails twice, the Tutor sends a fixed safe reply instead.
 _Avoid_: Retry, fix
 
 ### Evaluation
