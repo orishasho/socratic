@@ -17,6 +17,8 @@ export type StatedContext = {
   tutorTexts?: string[];
   /** The Worked Example the Tutor was given this turn, if any. */
   exampleEquation?: string;
+  /** The number the Tutor may suggest substituting; naming it isn't a claim about x. */
+  trialValue?: number;
 };
 
 /**
@@ -31,7 +33,7 @@ export type StatedContext = {
  */
 export function checkStatedEquations(
   reply: string,
-  { solution, studentTexts, tutorTexts = [], exampleEquation }: StatedContext,
+  { solution, studentTexts, tutorTexts = [], exampleEquation, trialValue }: StatedContext,
 ): { stated: string[]; incorrect: string[] } {
   const exampleSolution = exampleEquation ? solutionOf(exampleEquation) : null;
   const studentEquations = studentTexts.flatMap(extractEquations);
@@ -55,6 +57,7 @@ export function checkStatedEquations(
     .filter(({ equation, value }) => {
       if (matches(value, solution)) return true;
       if (isStudents(equation)) return false;
+      if (trialValue !== undefined && isolatedValue(equation) === trialValue) return false;
       return !(onlyMentionsValues && isolatedValue(equation) !== null);
     });
 

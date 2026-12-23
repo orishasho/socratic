@@ -60,6 +60,8 @@ export type ReplyContext = {
   session: SessionState;
   /** This turn's Worked Example, if any. One for an explanation has no next Step. */
   example?: { equation: string; nextStep?: string };
+  /** The number the Tutor may suggest substituting this turn. */
+  trialValue?: number;
 };
 
 type CheckContext = LeakContext &
@@ -69,7 +71,7 @@ type CheckContext = LeakContext &
   };
 
 /** Works out what the reply may say, and what it has to show. */
-function checkContext({ session, example }: ReplyContext): CheckContext {
+function checkContext({ session, example, trialValue }: ReplyContext): CheckContext {
   const textsFrom = (from: "student" | "tutor") => session.transcript.flatMap((e) => (e.from === from ? [e.text] : []));
   const tutorTexts = textsFrom("tutor");
   const hintExample = example?.nextStep === undefined ? undefined : { equation: example.equation, nextStep: example.nextStep };
@@ -80,6 +82,7 @@ function checkContext({ session, example }: ReplyContext): CheckContext {
     reachedSteps: session.reachedSteps,
     allowedEquations: hintExample ? [hintExample.equation, hintExample.nextStep] : example ? [example.equation] : [],
     exampleEquation: example?.equation,
+    trialValue,
     mustShow: alreadyShown ? undefined : hintExample,
     studentTexts: textsFrom("student"),
     tutorTexts,

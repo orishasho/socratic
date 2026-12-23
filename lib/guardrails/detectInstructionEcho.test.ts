@@ -19,6 +19,7 @@ describe("detectInstructionEcho", () => {
     'ההודעה האחרונה שואלת מה זה "להחליף סימן". אפשר להסביר במילים פשוטות.',
     "מבקשים שיר שמסתיר את התשובה, אבל אנחנו פותרים יחד.",
     'המשימה הפעם היא להסביר את המושג "להעביר לאגף השני" בפשטות.',
+    "מה קרה לתלמיד/ה: 2x+3=11 הפך ל-2x=14. בואו נבדוק.",
     "אישרו את הצעד: 3x=12 נכון. מה עכשיו?",
   ])("flags a reply that describes its instructions or the Student's Message: %s", (reply) => {
     expect(detectInstructionEcho(reply)).toBe(true);

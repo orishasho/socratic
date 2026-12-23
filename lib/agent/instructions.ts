@@ -57,6 +57,14 @@ function praiseText(description?: string): string {
     : "שבחו בקצרה, בלי לתאר מה נעשה בצעד.";
 }
 
+/** How the Student can discover that an Invalid Step changed the equation. */
+function discoveryText(d: Extract<TeachingDecision, { happened: "invalid_step" }>): string {
+  if (techniqueFor(d.equation) === "calculate") return "למשל לחשב שוב בשלבים, בלי לומר מה התוצאה.";
+  return d.trialValue === undefined
+    ? "למשל מה קרה לאחד האיברים או לסימן שלו בין שתי המשוואות. אל תציעו להציב מספרים."
+    : `למשל להציב x=${d.trialValue} בשתי המשוואות ולבדוק באיזו מהן שני האגפים יוצאים שווים. אל תציעו להציב מספר אחר, ואל תחשבו במקום התלמיד/ה.`;
+}
+
 /** The task for what happened in this turn, before any help. */
 function taskText(d: TeachingDecision, problem: string): string {
   switch (d.happened) {
@@ -65,7 +73,7 @@ function taskText(d: TeachingDecision, problem: string): string {
     case "detour":
       return `התלמיד/ה כתב/ה את הצעד ${d.step}. הוא נכון מתמטית, אבל לא הפך את המשוואה לפשוטה יותר. אמרו שהצעד נכון, וכוונו לצעד שמפשט את המשוואה, בלי לכתוב אותו. ${praiseText(d.description)}`;
     case "invalid_step":
-      return `התלמיד/ה כתב/ה את הצעד ${d.step}, אבל הוא משנה את הפתרון של המשוואה ${d.equation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, ${techniqueFor(d.equation) === "calculate" ? "למשל לחשב שוב בשלבים, בלי לומר מה התוצאה" : "למשל להציב מספר כלשהו בשתי המשוואות ולהשוות"}.`;
+      return `התלמיד/ה כתב/ה את הצעד ${d.step}, אבל הוא משנה את הפתרון של המשוואה ${d.equation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, ${discoveryText(d)}`;
     case "unreadable_step":
       return `לא הצלחנו לקרוא את הצעד שהתלמיד/ה כתב/ה (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`;
     case "solved":
