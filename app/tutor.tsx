@@ -242,20 +242,21 @@ export function Tutor({ demoProblemIds }: Props) {
         </div>
       ) : (
         <form
-          className="flex gap-2"
+          className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (draft.trim()) send(readStudentInput(draft));
           }}
         >
-          <label className="sr-only" htmlFor="draft">
-            הצעד הבא או שאלה
+          <label className="col-span-2 font-medium" htmlFor="draft">
+            מה הצעד הבא?
           </label>
           <input
             id="draft"
             dir="auto"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="משוואה או שאלה"
+            aria-describedby="draft-help"
+            className={`min-w-0 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900 ${isMessage ? "" : "font-mono"}`}
+            placeholder="3x=2x-12"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             disabled={busy}
@@ -264,6 +265,9 @@ export function Tutor({ demoProblemIds }: Props) {
           <button className="min-w-32 rounded-lg bg-sky-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy}>
             {isMessage ? "שליחת הודעה" : "בדיקת הצעד"}
           </button>
+          <p id="draft-help" className="col-span-2 text-sm text-zinc-500">
+            כתבו משוואה, או שאלה אם נתקעתם
+          </p>
         </form>
       )}
     </main>
