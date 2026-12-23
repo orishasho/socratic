@@ -1,4 +1,4 @@
-import type { ReplyKind } from "@/lib/agent/instructions";
+import type { ReplyKind } from "@/lib/agent/teachingFlow";
 import type { Outcome, Problem, StudentInput, TutorEvent } from "@/lib/agent/session";
 
 /** "none": the reply doesn't say what the Student did. */

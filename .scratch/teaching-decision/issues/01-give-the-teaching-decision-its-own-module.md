@@ -6,7 +6,7 @@ Today the turn's code mixes these decisions with the model calls. It writes most
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Interface agreed in the design discussion
 
@@ -31,23 +31,23 @@ type Decision =
 
 First commit, move the flow:
 
-- [ ] The teaching flow is in its own module in the agent folder, `teachingFlow.ts`. It is synchronous and takes no model
-- [ ] The Tutor turn labels a Message first, then passes the label to the decision
-- [ ] The whole Hint Ladder is in this module, including the Reveal at the top. `hintLadder.ts` is gone
-- [ ] The teaching rules have direct tests on the decision, with no scripted model
+- [x] The teaching flow is in its own module in the agent folder, `teachingFlow.ts`. It is synchronous and takes no model
+- [x] The Tutor turn labels a Message first, then passes the label to the decision
+- [x] The whole Hint Ladder is in this module, including the Reveal at the top. `hintLadder.ts` is gone
+- [x] The teaching rules have direct tests on the decision, with no scripted model
 
 Second commit, the closed set of decisions:
 
-- [ ] A Teaching Decision says what happened, and carries help only for a Stuck Signal
-- [ ] A Reveal without a Step, and a hint on a solved Problem, don't compile
-- [ ] The instruction, the events and the reply kind are all read from the decision. `ReplyPlan` is gone
-- [ ] The equation the Tutor is told is current is one named field, with a comment pointing to ticket 02
+- [x] A Teaching Decision says what happened, and carries help only for a Stuck Signal
+- [x] A Reveal without a Step, and a hint on a solved Problem, don't compile
+- [x] The instruction, the events and the reply kind are all read from the decision. `ReplyPlan` is gone
+- [x] The equation the Tutor is told is current is one named field, with a comment pointing to ticket 02
 
 Both commits:
 
-- [ ] All existing tests through the Tutor turn pass without changes to what they expect
-- [ ] Old and new code give identical results for every turn in the saved eval runs, including the instructions sent to the models and the order of events. Use a throwaway script; the result is in the pull request
-- [ ] The offline eval gives the same table before and after
+- [x] All existing tests through the Tutor turn pass without changes to what they expect
+- [x] Old and new code give identical results for every turn in the saved eval runs, including the instructions sent to the models and the order of events. Use a throwaway script; the result is in the pull request
+- [x] The offline eval gives the same table before and after
 
 ## Out of scope
 
@@ -61,3 +61,4 @@ Both commits:
 - The decision itself is an approved test seam from this ticket on, besides the Tutor turn entry point and the eval metrics.
 - The module stays in the agent folder because it works on the session and reads equations out of Hebrew text with the Guardrail's helpers.
 - To be done on its own branch from `main`, including the new "Teaching Decision" entry in `CONTEXT.md`.
+- Result: old and new code gave identical output for all 3,845 turns in the saved eval runs, including instructions and the order of events. The saved turns only have Reveals after "I don't know", so 5,191 turns of seeded random conversations were compared as well, with 342 Reveals after every kind of Stuck Signal. Those are identical too, and so is the offline eval table.

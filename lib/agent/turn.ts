@@ -1,9 +1,9 @@
 import { guardReply, type ReplyContext } from "@/lib/guardrails/guardReply";
 import { classifyMessage } from "./classifyMessage";
-import { tutorInstruction, type ReplyKind, type ReplyPlan } from "./instructions";
+import { tutorInstruction } from "./instructions";
 import type { ModelPort } from "./model";
 import type { SessionState, StudentInput, TutorEvent } from "./session";
-import { decide } from "./teachingFlow";
+import { decide, eventsOf, exampleOf, replyKindOf, type ReplyKind } from "./teachingFlow";
 
 export { startSession } from "./teachingFlow";
 
@@ -26,38 +26,33 @@ export async function takeTurn(state: SessionState, input: StudentInput, deps: T
     ...state,
     transcript: [...state.transcript, { from: "student", kind: input.type, text: input.text }],
   };
-  const decision = decide(
+  const { session, decision } = decide(
     withInput,
     input.type === "step" ? input : { ...input, label: await classifyMessage(deps.model, withInput.transcript) },
   );
 
-  const instruction = tutorInstruction(decision.plan);
+  const instruction = tutorInstruction(decision, session.problem.equation);
   const write = (extra = "") =>
     deps.model.generate({
       role: "tutor",
       instruction: extra ? `${instruction}\n\n${extra}` : instruction,
-      transcript: decision.session.transcript,
+      transcript: session.transcript,
     });
-  const replyContext: ReplyContext = { session: decision.session, example: exampleIn(decision.plan) };
+  const replyContext: ReplyContext = { session, example: exampleOf(decision) };
   const guarded = await guardReply({ write, model: deps.model, context: replyContext });
 
-  const events = [...decision.events, ...guarded.events];
+  const events = [...eventsOf(decision), ...guarded.events];
   const final: SessionState = {
-    ...decision.session,
-    transcript: [...decision.session.transcript, { from: "tutor", text: guarded.reply }],
-    events: [...decision.session.events, ...events],
+    ...session,
+    transcript: [...session.transcript, { from: "tutor", text: guarded.reply }],
+    events: [...session.events, ...events],
   };
   return {
     reply: guarded.reply,
-    replyKind: decision.plan.kind,
+    replyKind: replyKindOf(decision),
     state: final,
     events,
     rejectedDrafts: guarded.rejectedDrafts,
     replyContext,
   };
-}
-
-/** The Worked Example the Tutor was given this turn, for a hint or for an explanation. */
-function exampleIn({ hint, explanationExample }: ReplyPlan): ReplyContext["example"] {
-  return hint?.example ?? (explanationExample ? { equation: explanationExample } : undefined);
 }

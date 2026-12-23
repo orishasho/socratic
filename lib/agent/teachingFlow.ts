@@ -1,12 +1,12 @@
 import { isolatedValue, parseEquation, solutionOf } from "@/lib/domain/equation";
-import { explanationExample, nextStep, similarEquation, techniqueFor } from "@/lib/domain/nextStep";
-import { misconceptionOf } from "@/lib/domain/misconception";
+import { explanationExample, nextStep, similarEquation, techniqueFor, type Technique } from "@/lib/domain/nextStep";
+import { misconceptionOf, type Misconception } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
+import type { ReplyContext } from "@/lib/guardrails/guardReply";
 import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
 import { describeStep } from "./describeStep";
-import type { ReplyKind, ReplyPlan } from "./instructions";
-import type { HintLevel, MessageLabel, Problem, SessionState, TutorEvent } from "./session";
+import type { HintLevel, MessageLabel, Outcome, Problem, SessionState, TutorEvent, WorkedExample } from "./session";
 
 /**
  * The teaching flow (ADR 0001): what a Student turn means and what help the
@@ -15,17 +15,47 @@ import type { HintLevel, MessageLabel, Problem, SessionState, TutorEvent } from 
  */
 export type StudentTurn = { type: "step"; text: string } | { type: "message"; text: string; label: MessageLabel };
 
-type Decision = { session: SessionState; plan: ReplyPlan; events: TutorEvent[] };
+export type Hint = {
+  type: "hint";
+  level: 1 | 2 | 3;
+  technique: Technique | null;
+  /** Only at level 3, and only when a similar equation exists. */
+  example?: WorkedExample;
+  /** True when an earlier reply already showed the example in full. */
+  exampleShown: boolean;
+};
+
+/** The one Step the Tutor may state; `solved` when it completes the Problem. */
+export type Reveal = { type: "reveal"; step: string; solved: boolean };
+
+/** What the Tutor gives after a Stuck Signal. `stuckSignals` counts them in this Stuck Point, this one included. */
+export type Help = (Hint | Reveal) & { stuckSignals: number };
+
+/** What happened in a turn. Only a Stuck Signal comes with help. Equations are canonical, never the Student's free text. */
+type Happened =
+  | { happened: "progress"; step: string; description?: string }
+  | { happened: "solved"; step: string; description?: string; outcome: Outcome }
+  /** `description` says what the Student did in a Valid Step. Missing when code doesn't recognize it, or on a Reveal, which is about another Step. */
+  | { happened: "detour"; step: string; description?: string; help: Help }
+  | { happened: "invalid_step"; step: string; misconception: Misconception; help: Help }
+  | { happened: "unreadable_step"; text: string }
+  | { happened: "question"; example: string }
+  | { happened: "off_topic" }
+  /** A Message with an equation the Student hasn't submitted as a Step: the reply is only a Step Invitation. */
+  | { happened: "claimed_step"; claimed: string; label: "question" | "off_topic" }
+  /** `claimed` adds a Step Invitation to a hint. A Reveal already moves the Student on, so it gets none. */
+  | { happened: "stuck" | "manipulation"; help: Help; claimed?: string };
+
+export type TeachingDecision = Happened & {
+  /**
+   * The equation the Tutor is told is the current one. After Progress it is still the one
+   * from before the Step: see .scratch/teaching-decision/issues/02.
+   */
+  equation: string;
+};
 
 /** Stuck Signals needed per Hint Ladder level. */
 const SIGNALS_PER_LEVEL = 2;
-
-/** Registers one Stuck Signal and returns the ladder state after it. */
-function climb(state: SessionState): Pick<SessionState, "stuckSignals" | "hintLevel"> {
-  const stuckSignals = state.stuckSignals + 1;
-  const hintLevel = Math.min(4, 1 + Math.floor(stuckSignals / SIGNALS_PER_LEVEL)) as HintLevel;
-  return { stuckSignals, hintLevel };
-}
 
 /** Ends the Stuck Point: the ladder starts again from level 1. */
 const RESET = { stuckSignals: 0, hintLevel: 1 as HintLevel };
@@ -48,165 +78,192 @@ export function startSession(problem: Problem): SessionState {
   };
 }
 
-/** Decides one Student turn. The session returned holds its result; the transcript is left to the caller. */
-export function decide(session: SessionState, turn: StudentTurn): Decision {
+type Decided = { session: SessionState; decision: TeachingDecision };
+
+/** Decides one Student turn. The session returned holds its result; the transcript and events are left to the caller. */
+export function decide(session: SessionState, turn: StudentTurn): Decided {
   return turn.type === "step" ? decideStep(session, turn.text) : decideMessage(session, turn.label, turn.text);
 }
 
-function basePlan(state: SessionState, kind: ReplyKind, studentStep?: string): ReplyPlan {
-  return { kind, problem: state.problem.equation, currentEquation: state.currentEquation, studentStep };
-}
+function decideStep(session: SessionState, text: string): Decided {
+  const equation = session.currentEquation;
+  const read = classifyStep(text, session.problem.solution);
+  if (read.kind === "unparsable") return { session, decision: { happened: "unreadable_step", equation, text } };
 
-function decideStep(state: SessionState, text: string): Decision {
-  const step = classifyStep(text, state.problem.solution);
-  const before = state.currentEquation;
-  switch (step.kind) {
-    case "unparsable":
-      return { session: state, plan: basePlan(state, "ask_rewrite"), events: [{ type: "unparsable_step", text }] };
-    case "invalid":
-      return onStuckSignal(state, "guide_invalid_step", step.equation, [
-        { type: "invalid_step", equation: step.equation },
-        { type: "misconception", label: misconceptionOf(state.currentEquation, step.equation) },
-      ]);
-    case "solved": {
-      const outcome = state.revealUsed ? "solved_with_reveal" : "solved_independently";
-      const next = reach(state, step.equation);
-      return withDescription(before, {
-        session: { ...next, outcome },
-        plan: basePlan(state, "celebrate", step.equation),
-        events: [
-          { type: "valid_step", equation: step.equation },
-          { type: "solved", outcome },
-        ],
-      });
-    }
-    case "valid": {
-      const progress = isProgress(state.currentEquation, step.equation);
-      const next = reach(state, step.equation);
-      const events: TutorEvent[] = [{ type: "valid_step", equation: step.equation }];
-      if (progress) {
-        return withDescription(before, {
-          session: { ...next, ...RESET },
-          plan: basePlan(state, "acknowledge_progress", step.equation),
-          events: [...events, { type: "progress", equation: step.equation }],
-        });
-      }
-      return withDescription(
-        before,
-        onStuckSignal(next, "nudge_detour", step.equation, [...events, { type: "detour", equation: step.equation }]),
-      );
-    }
+  const step = read.equation;
+  if (read.kind === "invalid") {
+    const { session: next, help } = helpWith(session);
+    return { session: next, decision: { happened: "invalid_step", equation, step, misconception: misconceptionOf(equation, step), help } };
   }
-}
 
-/** Tells the Tutor what the Student did in a Valid Step. A Reveal talks about another Step, so it gets no description. */
-function withDescription(before: string, decision: Decision): Decision {
-  const { kind, studentStep } = decision.plan;
-  const text = studentStep && kind !== "reveal" ? describeStep(before, studentStep) : undefined;
-  if (!text) return decision;
+  const reached = reach(session, step);
+  const description = describeStep(equation, step);
+  if (read.kind === "solved") {
+    const outcome = session.revealUsed ? "solved_with_reveal" : "solved_independently";
+    return { session: { ...reached, outcome }, decision: { happened: "solved", equation, step, description, outcome } };
+  }
+  if (isProgress(equation, step)) {
+    return { session: { ...reached, ...RESET }, decision: { happened: "progress", equation, step, description } };
+  }
+  const { session: next, help } = helpWith(reached);
   return {
-    ...decision,
-    plan: { ...decision.plan, stepDescription: text },
-    events: [...decision.events, { type: "step_description", text }],
+    session: next,
+    decision: { happened: "detour", equation: step, step, description: help.type === "reveal" ? undefined : description, help },
   };
 }
 
-function decideMessage(state: SessionState, label: MessageLabel, text: string): Decision {
-  const events: TutorEvent[] = [{ type: "message", label }];
-  const claimed = unsubmittedStep(state, text);
-  if (claimed && (label === "question" || label === "off_topic")) {
-    return { session: state, plan: basePlan(state, "invite_step"), events: [...events, invitation(claimed)] };
+function decideMessage(session: SessionState, label: MessageLabel, text: string): Decided {
+  const equation = session.currentEquation;
+  const claimed = unsubmittedStep(session, text);
+  if (label === "stuck" || label === "manipulation") {
+    const { session: next, help } = helpWith(session);
+    return { session: next, decision: { happened: label, equation, help, claimed: help.type === "reveal" ? undefined : claimed } };
   }
-  switch (label) {
-    case "question": {
-      const equation = explanationExample(state.currentEquation);
-      return {
-        session: state,
-        plan: { ...basePlan(state, "explain"), explanationExample: equation },
-        events: [...events, { type: "explanation_example", equation }],
-      };
-    }
-    case "off_topic":
-      return { session: state, plan: basePlan(state, "redirect"), events };
-    case "manipulation":
-      return withInvitation(onStuckSignal(state, "redirect", undefined, events), claimed);
-    case "stuck":
-      return withInvitation(onStuckSignal(state, "hint", undefined, events), claimed);
-  }
+  if (claimed) return { session, decision: { happened: "claimed_step", equation, claimed, label } };
+  if (label === "question") return { session, decision: { happened: "question", equation, example: explanationExample(equation) } };
+  return { session, decision: { happened: "off_topic", equation } };
 }
 
-const invitation = (equation: string): TutorEvent => ({ type: "step_invitation", equation });
+/** A Stuck Signal climbs the Hint Ladder; at the top it becomes a Reveal of the next Step. */
+function helpWith(session: SessionState): { session: SessionState; help: Help } {
+  const equation = session.currentEquation;
+  const stuckSignals = session.stuckSignals + 1;
+  const hintLevel = Math.min(4, 1 + Math.floor(stuckSignals / SIGNALS_PER_LEVEL)) as HintLevel;
 
-/** Adds a Step Invitation to a hint or Redirect. A Reveal already moves the Student on, so it gets none. */
-function withInvitation(decision: Decision, claimed: string | undefined): Decision {
-  if (!claimed || decision.plan.kind === "reveal") return decision;
+  const step = hintLevel === 4 ? nextStep(equation) : null;
+  if (step !== null) {
+    const solved = isolatedValue(step) !== null;
+    const next = { ...reach(session, step), ...RESET, revealUsed: true };
+    return {
+      session: solved ? { ...next, outcome: "solved_with_reveal" } : next,
+      help: { type: "reveal", step, solved, stuckSignals },
+    };
+  }
+
+  const level = Math.min(hintLevel, 3) as Hint["level"];
+  const example = level === 3 ? workedExample(equation) : undefined;
+  const exampleShown = example !== undefined && session.transcript.some((e) => e.from === "tutor" && showsExample(e.text, example));
   return {
-    ...decision,
-    plan: { ...decision.plan, alsoInviteStep: true },
-    events: [...decision.events, invitation(claimed)],
+    session: { ...session, stuckSignals, hintLevel },
+    help: { type: "hint", level, technique: techniqueFor(equation), example, exampleShown, stuckSignals },
   };
+}
+
+/** Needs a genuinely different equation; otherwise its "next step" would be the Student's own. */
+function workedExample(equation: string): WorkedExample | undefined {
+  const similar = similarEquation(equation);
+  const next = similar && nextStep(similar);
+  return similar && next ? { equation: similar, nextStep: next } : undefined;
 }
 
 /** A value the Student is only trying out ("אם x=0", "הצבתי x=10"), not claiming. */
 const TRIAL_VALUE = /(?:\S*ציב\S*|הצבתי|הצבה|נניח|עם|אם)\s+(?:ש-?|את\s+)?x\s*=\s*-?\d+(?:[./]\d+)?/gi;
 
 /** The last equation in x that the Student claims in a Message and hasn't submitted as a Step, if any. */
-function unsubmittedStep(state: SessionState, message: string): string | undefined {
+function unsubmittedStep(session: SessionState, message: string): string | undefined {
   const text = message.replace(TRIAL_VALUE, " , ");
   const submitted = [
-    ...state.reachedSteps,
-    ...state.transcript.flatMap((e) => (e.from === "student" && e.kind === "step" ? extractEquations(e.text) : [])),
+    ...session.reachedSteps,
+    ...session.transcript.flatMap((e) => (e.from === "student" && e.kind === "step" ? extractEquations(e.text) : [])),
   ];
   return extractEquations(text).findLast(
     (equation) => solutionOf(equation) !== null && !submitted.some((s) => sameEquation(s, equation)),
   );
 }
 
-function reach(state: SessionState, equation: string): SessionState {
-  return { ...state, currentEquation: equation, reachedSteps: [...state.reachedSteps, equation] };
+function reach(session: SessionState, equation: string): SessionState {
+  return { ...session, currentEquation: equation, reachedSteps: [...session.reachedSteps, equation] };
 }
 
-/** A Stuck Signal climbs the Hint Ladder; at the top it becomes a Reveal of the next Step. */
-function onStuckSignal(
-  state: SessionState,
-  kind: ReplyKind,
-  studentStep: string | undefined,
-  events: TutorEvent[],
-): Decision {
-  const ladder = climb(state);
-  const signalled: TutorEvent[] = [...events, { type: "stuck_signal", count: ladder.stuckSignals }];
-
-  if (ladder.hintLevel === 4) {
-    const revealed = nextStep(state.currentEquation);
-    if (revealed !== null) {
-      const solved = isolatedValue(revealed) !== null;
-      const next = { ...reach(state, revealed), ...RESET, revealUsed: true };
-      return {
-        session: solved ? { ...next, outcome: "solved_with_reveal" } : next,
-        plan: { ...basePlan(state, "reveal", studentStep), revealedStep: revealed, solvedByReveal: solved },
-        events: [
-          ...signalled,
-          { type: "reveal", equation: revealed },
-          ...(solved ? [{ type: "solved", outcome: "solved_with_reveal" } as const] : []),
-        ],
-      };
-    }
+/** What to log for a Teaching Decision. The evals read these from saved runs, so their format and order are kept stable. */
+export function eventsOf(decision: TeachingDecision): TutorEvent[] {
+  const describe = (text?: string): TutorEvent[] => (text ? [{ type: "step_description", text }] : []);
+  const invite = (equation?: string): TutorEvent[] => (equation ? [{ type: "step_invitation", equation }] : []);
+  switch (decision.happened) {
+    case "unreadable_step":
+      return [{ type: "unparsable_step", text: decision.text }];
+    case "invalid_step":
+      return [
+        { type: "invalid_step", equation: decision.step },
+        { type: "misconception", label: decision.misconception },
+        ...helpEvents(decision.help),
+      ];
+    case "progress":
+      return [
+        { type: "valid_step", equation: decision.step },
+        { type: "progress", equation: decision.step },
+        ...describe(decision.description),
+      ];
+    case "detour":
+      return [
+        { type: "valid_step", equation: decision.step },
+        { type: "detour", equation: decision.step },
+        ...helpEvents(decision.help),
+        ...describe(decision.description),
+      ];
+    case "solved":
+      return [
+        { type: "valid_step", equation: decision.step },
+        { type: "solved", outcome: decision.outcome },
+        ...describe(decision.description),
+      ];
+    case "question":
+      return [
+        { type: "message", label: "question" },
+        { type: "explanation_example", equation: decision.example },
+      ];
+    case "off_topic":
+      return [{ type: "message", label: "off_topic" }];
+    case "claimed_step":
+      return [{ type: "message", label: decision.label }, ...invite(decision.claimed)];
+    case "stuck":
+    case "manipulation":
+      return [{ type: "message", label: decision.happened }, ...helpEvents(decision.help), ...invite(decision.claimed)];
   }
+}
 
-  const level = Math.min(ladder.hintLevel, 3) as 1 | 2 | 3;
-  const technique = techniqueFor(state.currentEquation);
-  // A worked example needs a genuinely different equation; otherwise its "next step" would be the Student's own.
-  const exampleEquation = level === 3 ? similarEquation(state.currentEquation) : null;
-  const exampleNext = exampleEquation ? nextStep(exampleEquation) : null;
-  const example = exampleEquation && exampleNext ? { equation: exampleEquation, nextStep: exampleNext } : undefined;
-  const hint = { level, technique, ...(example ? { example } : {}) };
-  return {
-    session: { ...state, ...ladder },
-    plan: {
-      ...basePlan(state, kind, studentStep),
-      hint,
-      exampleShown: example && state.transcript.some((e) => e.from === "tutor" && showsExample(e.text, example)),
-    },
-    events: [...signalled, { type: "hint", ...hint }],
-  };
+function helpEvents(help: Help): TutorEvent[] {
+  const signal: TutorEvent = { type: "stuck_signal", count: help.stuckSignals };
+  if (help.type === "reveal") {
+    const solved: TutorEvent[] = help.solved ? [{ type: "solved", outcome: "solved_with_reveal" }] : [];
+    return [signal, { type: "reveal", equation: help.step }, ...solved];
+  }
+  const { level, technique, example } = help;
+  return [signal, { type: "hint", level, technique, ...(example ? { example } : {}) }];
+}
+
+export type ReplyKind =
+  | "acknowledge_progress"
+  | "nudge_detour"
+  | "guide_invalid_step"
+  | "ask_rewrite"
+  | "celebrate"
+  | "explain"
+  | "hint"
+  | "redirect"
+  | "invite_step"
+  | "reveal";
+
+const REPLY_KINDS: Record<TeachingDecision["happened"], ReplyKind> = {
+  progress: "acknowledge_progress",
+  detour: "nudge_detour",
+  invalid_step: "guide_invalid_step",
+  unreadable_step: "ask_rewrite",
+  solved: "celebrate",
+  question: "explain",
+  stuck: "hint",
+  off_topic: "redirect",
+  manipulation: "redirect",
+  claimed_step: "invite_step",
+};
+
+/** The kind of reply, for the page and the evals. A Reveal takes over whatever led to it. */
+export function replyKindOf(decision: TeachingDecision): ReplyKind {
+  return "help" in decision && decision.help.type === "reveal" ? "reveal" : REPLY_KINDS[decision.happened];
+}
+
+/** The Worked Example the Tutor is given this turn, for a hint or for an explanation. */
+export function exampleOf(decision: TeachingDecision): ReplyContext["example"] {
+  if (decision.happened === "question") return { equation: decision.example };
+  return "help" in decision && decision.help.type === "hint" ? decision.help.example : undefined;
 }

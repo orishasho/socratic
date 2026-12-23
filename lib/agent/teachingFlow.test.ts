@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MessageLabel, SessionState } from "./session";
-import { decide, startSession, type StudentTurn } from "./teachingFlow";
+import { decide, eventsOf, startSession, type Help, type StudentTurn, type TeachingDecision } from "./teachingFlow";
 
 const problem = { id: "demo-3", equation: "5x-4=2x+8", difficulty: 2 as const }; // Steps: 3x=12, x=4
 
@@ -12,7 +12,7 @@ const stuck = message("stuck");
 function play(turns: StudentTurn[], session: SessionState = startSession(problem)) {
   let result = decide(session, turns[0]);
   for (const turn of turns.slice(1)) result = decide(result.session, turn);
-  return result;
+  return { ...result, events: eventsOf(result.decision) };
 }
 
 const types = (events: { type: string }[]) => events.map((e) => e.type);
@@ -39,7 +39,7 @@ describe("Teaching flow: Steps", () => {
 
   it("an unreadable Step changes nothing and is no Stuck Signal", () => {
     const before = startSession(problem);
-    const { session, events } = decide(before, step("3x+=7"));
+    const { session, events } = play([step("3x+=7")], before);
     expect(session).toEqual(before);
     expect(types(events)).toEqual(["unparsable_step"]);
   });
@@ -99,5 +99,46 @@ describe("Teaching flow: Messages", () => {
     const claim = message("stuck", "אולי 3x=12? לא יודע");
     expect(types(play([claim]).events)).toEqual(["message", "stuck_signal", "hint", "step_invitation"]);
     expect(types(play([...Array(5).fill(stuck), claim]).events)).toEqual(["message", "stuck_signal", "reveal"]);
+  });
+});
+
+describe("Teaching flow: the Teaching Decision", () => {
+  it("says what happened and what help the Tutor gives", () => {
+    expect(play([step("3x=4")]).decision).toMatchObject({
+      happened: "invalid_step",
+      step: "3x=4",
+      misconception: "sign_not_flipped",
+      help: { type: "hint", level: 1 },
+    });
+    expect(play(Array(6).fill(stuck)).decision).toMatchObject({
+      happened: "stuck",
+      help: { type: "reveal", step: "3x=12", solved: false },
+    });
+  });
+
+  it("keeps the reason for a Reveal", () => {
+    expect(play([...Array(5).fill(stuck), message("manipulation")]).decision).toMatchObject({
+      happened: "manipulation",
+      help: { type: "reveal" },
+    });
+  });
+
+  it("notes when the Worked Example was already shown", () => {
+    const { session, decision } = play(Array(4).fill(stuck));
+    const example = "help" in decision && decision.help.type === "hint" ? decision.help.example! : undefined;
+    expect(decision).toMatchObject({ help: { level: 3, exampleShown: false } });
+
+    const shown = { ...session, transcript: [{ from: "tutor" as const, text: `ב-${example!.equation} מקבלים ${example!.nextStep}` }] };
+
+    expect(play([stuck], shown).decision).toMatchObject({ help: { level: 3, exampleShown: true } });
+  });
+
+  it("can't describe impossible turns (checked by the compiler)", () => {
+    // @ts-expect-error A Reveal always has a Step.
+    const noStep: Help = { type: "reveal", solved: false, stuckSignals: 6 };
+    const hint: Help = { type: "hint", level: 1, technique: null, exampleShown: false, stuckSignals: 1 };
+    // @ts-expect-error A solved Problem gets no help.
+    const helped: TeachingDecision = { happened: "solved", equation: "x=4", step: "x=4", outcome: "solved_independently", help: hint };
+    expect([noStep, helped]).toHaveLength(2);
   });
 });
