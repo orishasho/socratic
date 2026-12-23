@@ -1,4 +1,4 @@
-import { DEMO_PROBLEMS } from "@/lib/domain/problems";
+import { DEMO_PROBLEMS } from "@/lib/domain/demoProblems";
 import { Tutor } from "./tutor";
 
 export default function Home() {

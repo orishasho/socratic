@@ -1,4 +1,4 @@
-import { coefficientsOf, isSolved, nearlyEqual, parseEquation } from "@/lib/domain/equation";
+import { coefficientsOf, isSolved, nearlyEqual, parseEquation } from "./equation";
 import { toPlainText } from "./plainText";
 
 /** Reads the math in Hebrew text written by the Tutor or the Student. */

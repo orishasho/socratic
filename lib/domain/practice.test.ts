@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateProblem } from "./generator";
 import { isMath } from "./mathText";
 import { EXAMPLE_EQUATION } from "./practice";
-import { DEMO_PROBLEMS } from "./problems";
+import { DEMO_PROBLEMS } from "./demoProblems";
 import { solutionOf } from "./solution";
 import { classifyStep } from "./step";
 

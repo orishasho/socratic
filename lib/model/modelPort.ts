@@ -1,4 +1,4 @@
-import type { ModelRole } from "@/lib/config/models";
+import type { ModelRole } from "./models";
 
 /** One line of a conversation as the model sees it. */
 export type TranscriptEntry =

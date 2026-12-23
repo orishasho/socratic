@@ -1,9 +1,10 @@
 import { guardReply, type ReplyContext } from "@/lib/guardrails/guardReply";
 import { classifyMessage } from "./classifyMessage";
 import { tutorInstruction } from "./instructions";
-import type { ModelPort } from "./model";
-import type { SessionState, StudentInput, TutorEvent } from "./session";
-import { decide, eventsOf, exampleOf, replyKindOf, stepVerdictOf, trialValueOf, type ReplyKind } from "./teachingFlow";
+import type { ModelPort } from "@/lib/model/modelPort";
+import type { SessionState, StudentInput, TutorEvent } from "@/lib/session";
+import { decide } from "./teachingFlow";
+import { eventsOf, exampleOf, replyKindOf, stepVerdictOf, trialValueOf, type ReplyKind } from "./teachingDecision";
 
 export { startSession } from "./teachingFlow";
 

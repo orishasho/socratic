@@ -1,6 +1,6 @@
-import { isAuthorized, unauthorized } from "@/lib/agent/access";
+import { isAuthorized, unauthorized } from "@/lib/api/access";
 import { startSession } from "@/lib/agent/turn";
-import { sessionRequestSchema } from "@/lib/agent/protocol";
+import { sessionRequestSchema } from "@/lib/api/protocol";
 import { problemFromId } from "@/lib/domain/generator";
 
 export async function POST(request: Request) {

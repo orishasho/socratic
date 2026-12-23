@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { turnRequestSchema } from "./protocol";
-import { startSession } from "./turn";
+import { startSession } from "@/lib/agent/turn";
 
 const state = startSession({ id: "demo-2", equation: "3x+5=2x-7", difficulty: 2 });
 const input = { type: "step", text: "3x=2x-12" };

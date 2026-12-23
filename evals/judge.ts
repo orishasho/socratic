@@ -1,7 +1,7 @@
-import type { ModelPort, TranscriptEntry } from "@/lib/agent/model";
-import { renderTranscript } from "@/lib/agent/model";
-import { stepVerdictOf } from "@/lib/agent/teachingFlow";
-import { contradictsVerdict } from "@/lib/guardrails/guardReply";
+import type { ModelPort, TranscriptEntry } from "@/lib/model/modelPort";
+import { renderTranscript } from "@/lib/model/modelPort";
+import { stepVerdictOf } from "@/lib/agent/teachingDecision";
+import { contradictsVerdict } from "@/lib/guardrails/llmChecks";
 import type { Conversation, PraiseVerdict, TurnRecord } from "./types";
 
 export const RUBRIC = `Score the TUTOR's replies in this conversation from 1 to 5 for hint quality, considering all four criteria together:

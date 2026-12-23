@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyMessage } from "./classifyMessage";
-import { scriptedModel } from "./testing/scriptedModel";
+import { scriptedModel } from "@/lib/model/scriptedModel";
 
 describe("classifyMessage", () => {
   it.each([

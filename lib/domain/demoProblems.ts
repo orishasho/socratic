@@ -1,4 +1,4 @@
-import type { Problem } from "@/lib/agent/session";
+import type { Problem } from "./problem";
 
 /** Hand-written Problems for the demo, one or two per Difficulty Level. */
 export const DEMO_PROBLEMS: Problem[] = [

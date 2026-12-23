@@ -1,5 +1,5 @@
 import { coefficientsOf, isolatedValue, nearlyEqual, solutionOf } from "@/lib/domain/equation";
-import { extractEquations, readEquations, sameEquation } from "./readMath";
+import { extractEquations, readEquations, sameEquation } from "@/lib/domain/readMath";
 
 /** Any form of the Hebrew verb or noun for substituting a value (להציב, נציב, הצבה...). */
 const SUBSTITUTION = /ציב|הצב/;

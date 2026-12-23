@@ -1,5 +1,5 @@
 import { isSolved, nearlyEqual, solutionOf } from "@/lib/domain/equation";
-import { extractNumbers, extractStatedValues, readEquations, sameStep } from "./readMath";
+import { extractNumbers, extractStatedValues, readEquations, sameStep } from "@/lib/domain/readMath";
 
 export type LeakContext = {
   solution: number;

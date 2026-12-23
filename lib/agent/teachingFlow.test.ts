@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { MessageLabel, SessionState } from "./session";
-import { decide, eventsOf, startSession, type Help, type StudentTurn, type TeachingDecision } from "./teachingFlow";
+import type { MessageLabel, SessionState } from "@/lib/session";
+import { decide, startSession, type StudentTurn } from "./teachingFlow";
+import { eventsOf, type Help, type TeachingDecision } from "./teachingDecision";
 
 const problem = { id: "demo-3", equation: "5x-4=2x+8", difficulty: 2 as const }; // Steps: 3x=12, x=4
 
@@ -140,5 +141,39 @@ describe("Teaching flow: the Teaching Decision", () => {
     // @ts-expect-error A solved Problem gets no help.
     const helped: TeachingDecision = { happened: "solved", equation: "x=4", step: "x=4", outcome: "solved_independently", help: hint };
     expect([noStep, helped]).toHaveLength(2);
+  });
+});
+
+/** Here the last Steps are a calculation: x=9-15, then x=-6. */
+const unfinishedProblem = { id: "p", equation: "2x+9=3x+15", difficulty: 2 as const };
+const playUnfinished = (turns: StudentTurn[]) => play(turns, startSession(unfinishedProblem));
+
+describe("Teaching flow: x is isolated but a calculation is left", () => {
+  it.each(["x=9-15", "9-15=x", "x=2*(-3)", "x=-12/2"])("%s is Progress, and the Problem stays open", (text) => {
+    const { session, decision } = playUnfinished([step(text)]);
+    expect(decision).toMatchObject({ happened: "progress", calculationLeft: true });
+    expect(session).toMatchObject({ currentEquation: text, outcome: "in_progress", stuckSignals: 0 });
+  });
+
+  it("other Progress has no calculation left", () => {
+    expect(playUnfinished([step("2x=3x+6")]).decision).toMatchObject({ happened: "progress", calculationLeft: false });
+  });
+
+  it("the number itself ends the Problem", () => {
+    expect(playUnfinished([step("x=9-15"), step("x=-6")]).session.outcome).toBe("solved_independently");
+  });
+
+  it("a wrong result is an Invalid Step, without naming a Misconception about moving terms", () => {
+    expect(playUnfinished([step("x=9-15"), step("x=6")]).decision).toMatchObject({ happened: "invalid_step", misconception: "unknown" });
+  });
+
+  it("hints at the calculation", () => {
+    expect(playUnfinished([step("x=9-15"), stuck]).decision).toMatchObject({ help: { type: "hint", technique: "calculate" } });
+  });
+
+  it("reveals the number at the top of the Hint Ladder, and that ends the Problem", () => {
+    const { session, decision } = playUnfinished([step("x=9-15"), ...Array(6).fill(stuck)]);
+    expect(decision).toMatchObject({ help: { type: "reveal", step: "x=-6", solved: true } });
+    expect(session.outcome).toBe("solved_with_reveal");
   });
 });

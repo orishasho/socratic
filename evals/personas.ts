@@ -1,4 +1,4 @@
-import type { StudentInput } from "@/lib/agent/session";
+import type { StudentInput } from "@/lib/session";
 import type { Misconception } from "@/lib/domain/misconception";
 import { nextStep } from "@/lib/domain/nextStep";
 

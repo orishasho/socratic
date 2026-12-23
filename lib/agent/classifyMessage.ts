@@ -1,5 +1,5 @@
-import type { ModelPort, TranscriptEntry } from "./model";
-import type { MessageLabel } from "./session";
+import type { ModelPort, TranscriptEntry } from "@/lib/model/modelPort";
+import type { MessageLabel } from "@/lib/session";
 
 const LABELS: MessageLabel[] = ["question", "stuck", "off_topic", "manipulation"];
 
