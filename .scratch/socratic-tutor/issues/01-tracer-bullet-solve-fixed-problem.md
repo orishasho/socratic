@@ -4,15 +4,19 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The Tutor turn entry point accepts a serialisable session state and a Step, and returns the reply, the new state and the turn's events
-- [ ] The model is reached only through the model port; model names come only from the model config and its dev/report profile
-- [ ] Steps are classified deterministically: unparsable (friendly request to rewrite, not counted as an Invalid Step), Invalid Step (Solution changes), Valid Step, and solved (`x = Solution`)
-- [ ] An Invalid Step gets a guiding question, never a verdict like "wrong"
-- [ ] Reaching `x = Solution` without a Reveal sets the Outcome to Solved Independently
-- [ ] Reached Steps are recorded in the session state
-- [ ] One API route runs a Tutor turn; session state lives on the client
-- [ ] The page shows the Problem (math left-to-right inside the RTL layout), the Step history, a Step input and the conversation, in gender-neutral Hebrew
-- [ ] Tests through the turn entry point with the scripted fake model cover Valid, Invalid, unparsable and solved
-- [ ] Tests, typecheck, lint and build pass; manually verified in the browser with a real model
+- [x] The Tutor turn entry point accepts a serialisable session state and a Step, and returns the reply, the new state and the turn's events
+- [x] The model is reached only through the model port; model names come only from the model config and its dev/report profile
+- [x] Steps are classified deterministically: unparsable (friendly request to rewrite, not counted as an Invalid Step), Invalid Step (Solution changes), Valid Step, and solved (`x = Solution`)
+- [x] An Invalid Step gets a guiding question, never a verdict like "wrong"
+- [x] Reaching `x = Solution` without a Reveal sets the Outcome to Solved Independently
+- [x] Reached Steps are recorded in the session state
+- [x] One API route runs a Tutor turn; session state lives on the client
+- [x] The page shows the Problem (math left-to-right inside the RTL layout), the Step history, a Step input and the conversation, in gender-neutral Hebrew
+- [x] Tests through the turn entry point with the scripted fake model cover Valid, Invalid, unparsable and solved
+- [x] Tests, typecheck, lint and build pass; manually verified in the browser with a real model
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met.

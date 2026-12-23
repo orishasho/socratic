@@ -1,6 +1,6 @@
 # Spec: Socratic Tutor MVP
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -123,3 +123,10 @@ An evaluation harness runs Simulated Students with five Personas against the Tut
 - Each failure found in evals gets a build log entry (what broke, metric before, change, metric after); the README's "What broke and what I changed" section is distilled from it.
 - Reported eval numbers come from the report profile; development runs use the dev profile.
 - Next.js 16 APIs may differ from what agents remember; consult the bundled Next docs before writing route or page code.
+
+## Comments
+
+- Checked on 2026-12-23. Built, with these differences from the spec:
+  - **Not done:** no teacher has rated transcripts, so the judge is not calibrated (stories 28, 29 and 42). The tools for it exist.
+  - **Not met:** the target "Lazy mostly Solved with Reveal and never Abandoned". Over all saved runs with a real model, versions mixed, 116 Lazy conversations ended 102 times Solved Independently, 7 times Solved with Reveal and 7 times Abandoned. This Persona does try a Step after a concrete hint.
+  - **Changed later:** one field for Steps and Messages instead of two, and more Guardrail checks than the Answer Leak check.

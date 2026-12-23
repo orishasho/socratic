@@ -4,10 +4,14 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The generator is reproducible from a seed and guarantees a unique integer Solution for every Problem
-- [ ] Each generated Problem is tagged with its Difficulty Level
-- [ ] The page offers a "next Problem" action after an Outcome is reached, progressing through Difficulty Levels
-- [ ] Hand-written demo Problems are still available
-- [ ] The uniqueness and integer guarantee is tested across many seeds for every Difficulty Level
+- [x] The generator is reproducible from a seed and guarantees a unique integer Solution for every Problem
+- [x] Each generated Problem is tagged with its Difficulty Level
+- [x] The page offers a "next Problem" action after an Outcome is reached, progressing through Difficulty Levels
+- [x] Hand-written demo Problems are still available
+- [x] The uniqueness and integer guarantee is tested across many seeds for every Difficulty Level
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met.

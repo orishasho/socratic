@@ -4,10 +4,14 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A simple structural Progress score decides Progress vs Detour (e.g. number of terms, whether x is on both sides)
-- [ ] A Valid Step with Progress gets a brief acknowledgement
-- [ ] A Detour is acknowledged as mathematically valid and followed by a guiding question
-- [ ] Progress and Detour are recorded as events
-- [ ] Tests through the turn entry point cover Progress and Detour; Progress score edge cases (brackets, fractions, rearranged sides) are tested directly
+- [x] A simple structural Progress score decides Progress vs Detour (e.g. number of terms, whether x is on both sides)
+- [x] A Valid Step with Progress gets a brief acknowledgement
+- [x] A Detour is acknowledged as mathematically valid and followed by a guiding question
+- [x] Progress and Detour are recorded as events
+- [x] Tests through the turn entry point cover Progress and Detour; Progress score edge cases (brackets, fractions, rearranged sides) are tested directly
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met.

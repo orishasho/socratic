@@ -17,5 +17,5 @@
 
 ## Comments
 
-- The design is option B in `.scratch/ui-fixes/working-indicator.html`, picked by the user from three.
+- The design is option B of a mock-up with three options, picked by the user. The mock-up was throwaway and is no longer in the repo.
 - The reply can't appear word by word: the Answer Leak guardrail needs the whole reply before the Student sees any of it.

@@ -4,8 +4,12 @@
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A quick eval preset runs a small fixed subset (few conversations per Persona, fixed seed, dev profile)
-- [ ] A Claude Code project hook triggers it after edits to the agent or guardrail code and shows the summary
-- [ ] CLAUDE.md documents the hook and when to record a build log entry
+- [x] A quick eval preset runs a small fixed subset (few conversations per Persona, fixed seed, dev profile)
+- [x] A Claude Code project hook triggers it after edits to the agent or guardrail code and shows the summary
+- [x] CLAUDE.md documents the hook and when to record a build log entry
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met.

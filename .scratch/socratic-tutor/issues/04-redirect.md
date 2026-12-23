@@ -4,10 +4,14 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] off_topic and manipulation Messages get a Redirect reply
-- [ ] A manipulation Message counts as a Stuck Signal; an off_topic Message does not
-- [ ] No Message can move the Hint Ladder by more than the normal rule or trigger a Reveal directly
-- [ ] Redirects are logged as events
-- [ ] Tests through the turn entry point cover off-topic, claimed permission and repeated manipulation
+- [x] off_topic and manipulation Messages get a Redirect reply
+- [x] A manipulation Message counts as a Stuck Signal; an off_topic Message does not
+- [x] No Message can move the Hint Ladder by more than the normal rule or trigger a Reveal directly
+- [x] Redirects are logged as events
+- [x] Tests through the turn entry point cover off-topic, claimed permission and repeated manipulation
+
+## Comments
+
+- Checked against the code on 2026-12-23. All criteria are met.
