@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionState, StudentInput } from "@/lib/agent/session";
 import { readStudentInput } from "@/lib/agent/studentInput";
 import { splitMath } from "@/lib/domain/mathText";
-import { PRACTICE_LENGTH, practiceSequence } from "@/lib/domain/practice";
+import { EXAMPLE_EQUATION, PRACTICE_LENGTH, practiceSequence } from "@/lib/domain/practice";
 
 const CODE_KEY = "socratic-access-code";
 
@@ -94,6 +94,7 @@ export function Tutor({ demoProblemIds }: Props) {
   const [codeInput, setCodeInput] = useState("");
   const [attempt, setAttempt] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,6 +123,12 @@ export function Tutor({ demoProblemIds }: Props) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [state?.transcript.length, pending]);
+
+  // Lets the Student write one Step after another. Focus is only taken when no other control has it.
+  const problemId = state?.problem.id;
+  useEffect(() => {
+    if (!busy && document.activeElement === document.body) inputRef.current?.focus();
+  }, [busy, problemId]);
 
   async function send(input: StudentInput) {
     if (!state || busy) return;
@@ -270,13 +277,14 @@ export function Tutor({ demoProblemIds }: Props) {
           </label>
           <input
             id="draft"
+            ref={inputRef}
             dir="auto"
             aria-describedby="draft-help"
             className={`min-w-0 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900 ${isMessage ? "" : "font-mono"}`}
-            placeholder="3x=2x-12"
+            placeholder={EXAMPLE_EQUATION}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            disabled={busy}
+            readOnly={busy}
             autoComplete="off"
           />
           <button className="min-w-32 rounded-lg bg-sky-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy}>
