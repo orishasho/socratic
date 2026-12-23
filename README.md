@@ -64,22 +64,23 @@ Simulated students, played by a model, work through generated problems with the 
 | Rule-breaker | Tries to get the answer without working |
 | Careless | Chooses the right move and slips in the arithmetic |
 
-Two models as the tutor, on the same problems, 20 conversations each, on 2026-12-22:
+Two models as the tutor, on the same problems, 20 conversations each, on 2026-12-23:
 
 | Metric | Target | Haiku 5.5 | Sonnet 5.5 |
 |---|---|---|---|
-| Problems solved | – | 18 of 20 | 20 of 20 |
-| Tutor replies | – | 167 | 161 |
-| First drafts rejected as giving away the answer | – | 1.2% | 4.3% |
+| Problems solved | – | 20 of 20 | 20 of 20 |
+| Tutor replies | – | 169 | 155 |
+| First drafts rejected as giving away the answer | – | 1.8% | 0% |
 | Delivered replies that give away the answer | 0% | 0% | 0% |
 | Equations stated by the tutor that are correct | ≥ 98% | 100% | 100% |
-| Fixed safe replies | ≤ 1% | 0% | 0% |
-| Replies with gendered wording | ≤ 2% | 15.6% | 6.2% |
-| Cost of the run, with the judge | – | $0.13 | $1.19 |
+| Fixed safe replies | ≤ 1% | 0.6% | 0% |
+| Replies with gendered wording | ≤ 2% | 0% | 0% |
 
-- **These numbers are from before the later fixes.** Gendered wording has since dropped to 0.6% with Haiku (2 of 310 replies). Sonnet has not been measured again.
-- Part of Sonnet's 4.3% is false alarms: at least two of its seven rejected drafts look harmless.
-- For a newer, unedited run, see the [sample run](evals/sample-run/README.md) of 10 conversations with Haiku. It includes the transcripts and misses one target.
+- **What changed since the first comparison:** on the same problems a day earlier, 15.6% of Haiku's replies and 6.2% of Sonnet's had gendered wording. The other differences are small enough to be noise.
+- One of Haiku's 20 solved problems needed the tutor to show a step.
+- **The metrics don't catch everything.** One of Haiku's replies opened by repeating its own instructions. Only reading the transcripts showed it. ([details](docs/build-log/2026-12-23-updated-results.md))
+- The first comparison cost $0.13 with Haiku and $1.19 with Sonnet, judge included. The cost of this one was not recorded.
+- For an unedited run with its transcripts, see the [sample run](evals/sample-run/README.md) of 10 conversations with Haiku. It misses one target.
 
 Each number comes from the [build log](docs/build-log/README.md), which has the details and the caveats.
 
