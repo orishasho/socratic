@@ -15,3 +15,4 @@ build/
 npm-debug.log*
 .scratch/*.tmp
 .claude/.last-quick-eval
+.claude/worktrees/
