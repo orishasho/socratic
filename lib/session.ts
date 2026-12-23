@@ -14,6 +14,9 @@ export type HintLevel = 1 | 2 | 3 | 4;
 
 export type WorkedExample = { equation: string; nextStep: string };
 
+/** What code decided about the Student's Step. */
+export type StepVerdict = { step: string; valid: boolean };
+
 /** What the Guardrail did to a draft. */
 export type GuardEvent =
   | { type: "instruction_echo"; attempt: number }

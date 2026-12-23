@@ -10,8 +10,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Folders, and single files outside them that the Guardrail depends on. */
-const WATCHED = ["lib/agent", "lib/guardrails", "lib/model", "lib/domain/readMath.ts", "lib/domain/plainText.ts"];
+/** The Tutor's folders, and the shared files closest to its wording and checks. */
+const WATCHED = ["lib/agent", "lib/guardrails", "lib/model", "lib/session.ts", "lib/domain/readMath.ts", "lib/domain/plainText.ts"];
 const STAMP = ".claude/.last-quick-eval";
 
 function files(path) {

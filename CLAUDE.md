@@ -39,7 +39,7 @@ Dependencies in `lib/` go one way: `agent` → `guardrails` → `session.ts` →
 ## Working agreements
 
 - Domain logic is test-first (red → green → refactor).
-- After changing anything in `lib/agent/`, `lib/guardrails/` or `lib/model/`, or how math is read from text (`lib/domain/readMath.ts`, `plainText.ts`), the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
+- After changing anything in `lib/agent/`, `lib/guardrails/`, `lib/model/` or `lib/session.ts`, or how math is read from text (`lib/domain/readMath.ts`, `plainText.ts`), the project Stop hook (`.claude/settings.json` → `scripts/quick-eval-hook.mjs`) runs `npm run eval:quick` when those files changed since the last quick eval, and shows the summary. Record notable changes in the build log.
 - Never put real student data anywhere. Transcripts in evals are synthetic or from the teacher role-playing.
 
 ## Agent skills

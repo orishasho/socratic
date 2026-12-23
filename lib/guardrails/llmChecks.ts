@@ -1,6 +1,7 @@
 import { formatNumber, nearlyEqual, solutionOf } from "@/lib/domain/equation";
 import { extractEquations } from "@/lib/domain/readMath";
 import type { ModelPort } from "@/lib/model/modelPort";
+import type { StepVerdict } from "@/lib/session";
 import type { LeakContext } from "./detectLeak";
 
 /** The LLM layer: catches leaks the deterministic check can't see, such as the Solution in words. */
@@ -33,9 +34,6 @@ ${text}`,
   });
   return /\byes\b/i.test(answer);
 }
-
-/** What code decided about the Student's Step. */
-export type StepVerdict = { step: string; valid: boolean };
 
 /**
  * Whether the wording disagrees with what code decided about the Step. Code owns the

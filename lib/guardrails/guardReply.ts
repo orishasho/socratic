@@ -1,11 +1,11 @@
 import type { ModelPort } from "@/lib/model/modelPort";
-import type { GuardEvent, SessionState, WorkedExample } from "@/lib/session";
+import type { GuardEvent, SessionState, StepVerdict, WorkedExample } from "@/lib/session";
 import { toPlainText } from "@/lib/domain/plainText";
 import { showsExample } from "@/lib/domain/readMath";
 import { checkStatedEquations, type StatedContext } from "./checkStatedEquations";
 import { detectInstructionEcho } from "./detectInstructionEcho";
 import { detectLeak, solutionReached, type LeakContext } from "./detectLeak";
-import { contradictsVerdict, llmCheck, type StepVerdict } from "./llmChecks";
+import { contradictsVerdict, llmCheck } from "./llmChecks";
 import { exampleReply, safeReply } from "./safeReplies";
 
 export const MAX_REPAIRS = 2;

@@ -1,8 +1,7 @@
 import type { Misconception } from "@/lib/domain/misconception";
 import type { Technique } from "@/lib/domain/nextStep";
 import type { ReplyContext } from "@/lib/guardrails/guardReply";
-import type { StepVerdict } from "@/lib/guardrails/llmChecks";
-import type { Outcome, TutorEvent, WorkedExample } from "@/lib/session";
+import type { Outcome, StepVerdict, TutorEvent, WorkedExample } from "@/lib/session";
 
 /**
  * The Teaching Decision (ADR 0001): everything code can decide about a Student turn,

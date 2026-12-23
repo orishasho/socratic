@@ -1,7 +1,6 @@
 import { isolatedValue } from "@/lib/domain/equation";
-import type { WorkedExample } from "@/lib/session";
+import type { StepVerdict, WorkedExample } from "@/lib/session";
 import { solutionReached, type LeakContext } from "./detectLeak";
-import type { StepVerdict } from "./llmChecks";
 
 export const SAFE_REPLY = "בואו ננסה לחשוב על הצעד הבא יחד: מה היינו רוצים לעשות כדי ש-x יישאר לבד באגף אחד?";
 
