@@ -83,7 +83,7 @@ export function coefficientsOf(equation: string): { left: Linear; right: Linear 
   return { left: linearOf(left)!, right: linearOf(right)! };
 }
 
-/** The value v when the equation is literally `x=v` or `v=x`, otherwise null. */
+/** The value of the other side when one side is just `x`, otherwise null. A calculation may be left there: see isSolved. */
 export function isolatedValue(equation: string): number | null {
   const [left, right] = sidesOf(equation);
   const constant = (side: string) => {
@@ -93,6 +93,21 @@ export function isolatedValue(equation: string): number | null {
   if (left === "x") return constant(right);
   if (right === "x") return constant(left);
   return null;
+}
+
+const NUMBER = /^\(?[+-]?\d+(\.\d+)?\)?$/;
+const FRACTION = /^\(?[+-]?\d+\)?\/\d+$/;
+
+/**
+ * True when x equals a single number: x=-6 or 5/2=x, but not x=9-15. A fraction
+ * counts only if it doesn't come out as a whole number, so not x=-12/2.
+ */
+export function isSolved(equation: string): boolean {
+  const value = isolatedValue(equation);
+  if (value === null) return false;
+  const [left, right] = sidesOf(equation);
+  const side = left === "x" ? right : left;
+  return NUMBER.test(side) || (FRACTION.test(side) && !nearlyEqual(value, Math.round(value)));
 }
 
 export { solutionOf };

@@ -1,4 +1,4 @@
-import { coefficientsOf, nearlyEqual, sidesOf, termsOf } from "./equation";
+import { coefficientsOf, isolatedValue, nearlyEqual, sidesOf, termsOf } from "./equation";
 
 /**
  * How far an equation is from the form x = value; lower is closer.
@@ -24,7 +24,15 @@ export function distanceToSolved(equation: string): number {
   );
 }
 
-/** A Valid Step makes Progress when it is strictly closer to x = value. */
+const numbersIn = (equation: string) => equation.match(/\d+(\.\d+)?/g)?.length ?? 0;
+
+/**
+ * A Valid Step makes Progress when it is strictly closer to x = value. Isolating x always is,
+ * however long the other side gets; from there on, only a shorter calculation is.
+ */
 export function isProgress(before: string, after: string): boolean {
+  const [wasIsolated, isIsolated] = [before, after].map((e) => isolatedValue(e) !== null);
+  if (wasIsolated !== isIsolated) return isIsolated;
+  if (isIsolated) return numbersIn(after) < numbersIn(before);
   return distanceToSolved(after) < distanceToSolved(before);
 }

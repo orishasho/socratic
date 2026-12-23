@@ -1,5 +1,5 @@
-import { isolatedValue, nearlyEqual, solutionOf } from "@/lib/domain/equation";
-import { extractNumbers, extractStatedValues, readEquations, sameEquation } from "./readMath";
+import { isSolved, nearlyEqual, solutionOf } from "@/lib/domain/equation";
+import { extractNumbers, extractStatedValues, readEquations, sameStep } from "./readMath";
 
 export type LeakContext = {
   solution: number;
@@ -11,12 +11,9 @@ export type LeakContext = {
 
 export type LeakResult = { leaked: false } | { leaked: true; detail: string };
 
-/** True once a Reached Step isolates the Solution: nothing is left to leak. */
+/** True once a Reached Step is x = Solution: nothing is left to leak. After x=9-15 there still is. */
 export function solutionReached(context: Pick<LeakContext, "reachedSteps" | "solution">): boolean {
-  return context.reachedSteps.some((s) => {
-    const v = isolatedValue(s);
-    return v !== null && nearlyEqual(v, context.solution);
-  });
+  return context.reachedSteps.some((s) => isSolved(s) && nearlyEqual(solutionOf(s)!, context.solution));
 }
 
 /**
@@ -30,7 +27,7 @@ export function detectLeak(text: string, context: LeakContext): LeakResult {
   for (const equation of readEquations(text).flat()) {
     const value = solutionOf(equation);
     if (value === null || !nearlyEqual(value, context.solution)) continue;
-    if (known.some((k) => sameEquation(k, equation))) continue;
+    if (known.some((k) => sameStep(k, equation))) continue;
     return { leaked: true, detail: equation };
   }
 

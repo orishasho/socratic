@@ -1,10 +1,10 @@
-import { isolatedValue, parseEquation, solutionOf } from "@/lib/domain/equation";
+import { isSolved, parseEquation, solutionOf } from "@/lib/domain/equation";
 import { explanationExample, nextStep, similarEquation, techniqueFor, type Technique } from "@/lib/domain/nextStep";
 import { misconceptionOf, type Misconception } from "@/lib/domain/misconception";
 import { isProgress } from "@/lib/domain/progress";
 import { classifyStep } from "@/lib/domain/step";
 import type { ReplyContext } from "@/lib/guardrails/guardReply";
-import { extractEquations, sameEquation, showsExample } from "@/lib/guardrails/readMath";
+import { extractEquations, sameStep, showsExample } from "@/lib/guardrails/readMath";
 import { describeStep } from "./describeStep";
 import type { HintLevel, MessageLabel, Outcome, Problem, SessionState, TutorEvent, WorkedExample } from "./session";
 
@@ -33,7 +33,8 @@ export type Help = (Hint | Reveal) & { stuckSignals: number };
 
 /** What happened in a turn. Only a Stuck Signal comes with help. Equations are canonical, never the Student's free text. */
 type Happened =
-  | { happened: "progress"; step: string; description?: string }
+  /** `calculationLeft`: x is isolated, but the other side isn't a single number yet. */
+  | { happened: "progress"; step: string; description?: string; calculationLeft: boolean }
   | { happened: "solved"; step: string; description?: string; outcome: Outcome }
   /** `description` says what the Student did in a Valid Step. Missing when code doesn't recognize it, or on a Reveal, which is about another Step. */
   | { happened: "detour"; step: string; description?: string; help: Help }
@@ -104,7 +105,7 @@ function decideStep(session: SessionState, text: string): Decided {
     return { session: { ...reached, outcome }, decision: { happened: "solved", equation, step, description, outcome } };
   }
   if (isProgress(equation, step)) {
-    return { session: { ...reached, ...RESET }, decision: { happened: "progress", equation: step, step, description } };
+    return { session: { ...reached, ...RESET }, decision: { happened: "progress", equation: step, step, description, calculationLeft: techniqueFor(step) === "calculate" } };
   }
   const { session: next, help } = helpWith(reached);
   return {
@@ -133,7 +134,7 @@ function helpWith(session: SessionState): { session: SessionState; help: Help } 
 
   const step = hintLevel === 4 ? nextStep(equation) : null;
   if (step !== null) {
-    const solved = isolatedValue(step) !== null;
+    const solved = isSolved(step);
     const next = { ...reach(session, step), ...RESET, revealUsed: true };
     return {
       session: solved ? { ...next, outcome: "solved_with_reveal" } : next,
@@ -168,7 +169,7 @@ function unsubmittedStep(session: SessionState, message: string): string | undef
     ...session.transcript.flatMap((e) => (e.from === "student" && e.kind === "step" ? extractEquations(e.text) : [])),
   ];
   return extractEquations(text).findLast(
-    (equation) => solutionOf(equation) !== null && !submitted.some((s) => sameEquation(s, equation)),
+    (equation) => solutionOf(equation) !== null && !submitted.some((s) => sameStep(s, equation)),
   );
 }
 

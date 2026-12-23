@@ -1,4 +1,5 @@
-import { coefficientsOf, linearOf, nearlyEqual, sidesOf, termsOf, type Linear } from "./equation";
+import { coefficientsOf, isolatedValue, isSolved, linearOf, nearlyEqual, sidesOf, termsOf, type Linear } from "./equation";
+import { isProgress } from "./progress";
 
 export type Side = "left" | "right";
 export type MovedTerm = { term: string; isX: boolean; from: Side };
@@ -7,6 +8,8 @@ export type MovedTerm = { term: string; isX: boolean; from: Side };
 export type StepChange =
   | { type: "moved_terms"; moves: MovedTerm[] }
   | { type: "combined_terms" }
+  /** x was already isolated, and the other side is now shorter. */
+  | { type: "calculated" }
   | { type: "expanded_brackets" }
   /** `factor` is set only when it is written in the equation; another number could give away the Solution. */
   | { type: "cleared_fractions"; factor?: number }
@@ -27,6 +30,7 @@ function recognize(before: string, after: string): StepChange | null {
   const b = coefficientsOf(before);
   const a = coefficientsOf(after);
   if (sameLinear(b.left, a.left) && sameLinear(b.right, a.right)) {
+    if (isolatedValue(before) !== null) return isProgress(before, after) || isSolved(after) ? { type: "calculated" } : null;
     if (count(after, "(") < count(before, "(")) return { type: "expanded_brackets" };
     return termTotal(after) < termTotal(before) ? { type: "combined_terms" } : null;
   }

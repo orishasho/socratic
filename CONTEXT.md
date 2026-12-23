@@ -19,7 +19,7 @@ One of three tiers of Problem: variable on one side; variable on both sides; bra
 _Avoid_: Grade, hardness
 
 **Outcome**:
-How a Problem ended for the Student: **Solved Independently**, **Solved with Reveal**, or **Abandoned**. A Problem is solved when the Student submits a Step of the form `x = <Solution>`.
+How a Problem ended for the Student: **Solved Independently**, **Solved with Reveal**, or **Abandoned**. A Problem is solved when the Student submits a Step of the form `x = <Solution>`, with the Solution as a single number: `x=-6`, not `x=9-15`.
 _Avoid_: Result, status, score
 
 **Solution**:

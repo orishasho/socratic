@@ -1,4 +1,4 @@
-import type { Technique } from "@/lib/domain/nextStep";
+import { techniqueFor, type Technique } from "@/lib/domain/nextStep";
 import type { Hint, Reveal, TeachingDecision } from "./teachingFlow";
 
 /**
@@ -22,11 +22,13 @@ const TECHNIQUE_TEXT: Record<Technique, string> = {
   clear_fractions: "להיפטר מהשברים על ידי הכפלת שני האגפים במכנה המשותף",
   collect_terms: "להעביר את כל האיברים עם x לאגף אחד ואת המספרים לאגף השני (ולזכור להחליף סימן כשמעבירים אגף)",
   divide_by_coefficient: "לחלק את שני האגפים במקדם של x",
+  calculate: "לחשב את התרגיל באגף בלי x",
 };
 
 function hintText(hint: Hint): string {
   switch (hint.level) {
     case 1:
+      if (hint.technique === "calculate") return "רמז ברמה 1: ה-x כבר לבד באגף אחד. שאלו מה עוד אפשר לעשות באגף השני, בלי לומר מה התוצאה.";
       return "רמז ברמה 1: שאלו שאלה מכוונת על המטרה (לבודד את x), בלי לציין טכניקה.";
     case 2:
       return hint.technique
@@ -45,6 +47,9 @@ function hintText(hint: Hint): string {
 /** Says nothing about whether the equation is right: the Student finds out by submitting it. */
 const INVITE_STEP = `הזמינו לכתוב רק אותה, בלי מילים, וללחוץ על "בדיקת הצעד", ואז נבדוק אותה יחד. אל תכתבו את המשוואה בעצמכם, ואל תגידו או תרמזו אם היא נכונה או לא.`;
 
+const CALCULATION_LEFT =
+  "ה-x כבר לבד באגף אחד, ונשאר רק לחשב את התרגיל באגף השני. אשרו בקצרה ועודדו לסיים את החישוב, בלי לכתוב את התוצאה.";
+
 /** Keeps praise true: the model may only describe the change code recognized. */
 function praiseText(description?: string): string {
   return description
@@ -56,11 +61,11 @@ function praiseText(description?: string): string {
 function taskText(d: TeachingDecision, problem: string): string {
   switch (d.happened) {
     case "progress":
-      return `התלמיד/ה כתב/ה צעד נכון שמקדם את הפתרון: ${d.step}. אשרו בקצרה ועודדו להמשיך לצעד הבא, בלי לרמוז מהו. ${praiseText(d.description)}`;
+      return `התלמיד/ה כתב/ה צעד נכון שמקדם את הפתרון: ${d.step}. ${d.calculationLeft ? CALCULATION_LEFT : "אשרו בקצרה ועודדו להמשיך לצעד הבא, בלי לרמוז מהו."} ${praiseText(d.description)}`;
     case "detour":
       return `התלמיד/ה כתב/ה את הצעד ${d.step}. הוא נכון מתמטית, אבל לא הפך את המשוואה לפשוטה יותר. אמרו שהצעד נכון, וכוונו לצעד שמפשט את המשוואה, בלי לכתוב אותו. ${praiseText(d.description)}`;
     case "invalid_step":
-      return `התלמיד/ה כתב/ה את הצעד ${d.step}, אבל הוא משנה את הפתרון של המשוואה ${d.equation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, למשל להציב מספר כלשהו בשתי המשוואות ולהשוות.`;
+      return `התלמיד/ה כתב/ה את הצעד ${d.step}, אבל הוא משנה את הפתרון של המשוואה ${d.equation}. אל תגידו שזו טעות. שאלו שאלה אחת שתעזור לגלות לבד מה השתנה, ${techniqueFor(d.equation) === "calculate" ? "למשל לחשב שוב בשלבים, בלי לומר מה התוצאה" : "למשל להציב מספר כלשהו בשתי המשוואות ולהשוות"}.`;
     case "unreadable_step":
       return `לא הצלחנו לקרוא את הצעד שהתלמיד/ה כתב/ה (השורה האחרונה בשיחה). בקשו בנימוס לכתוב את הצעד כמשוואה אחת עם סימן = אחד, למשל 2x+3=7.`;
     case "solved":

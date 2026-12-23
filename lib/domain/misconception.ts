@@ -33,6 +33,9 @@ export function misconceptionOf(before: string, after: string): Misconception {
   const solution = solutionOf(before);
   if (solution === null) return "unknown";
 
+  // x is already isolated, so no term was moved and nothing was divided: it is a slip in the calculation.
+  if (techniqueFor(before) === "calculate") return "unknown";
+
   const faultyDistribution = distributedToFirstTermOnly(before);
   if (faultyDistribution && followsFrom(faultyDistribution, after, solution)) return "distribute_first_term_only";
 
