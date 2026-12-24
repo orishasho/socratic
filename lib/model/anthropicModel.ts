@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { modelFor } from "./models";
+import { modelFor, type ProfileRole } from "./models";
 import { renderTranscript, type ModelPort } from "./modelPort";
 
 /** ModelPort backed by the Claude API. Model names come only from the model config. */
-export function anthropicModel(options: { apiKey?: string; profile?: string } = {}): ModelPort {
+export function anthropicModel(options: { apiKey?: string; profile?: string } = {}): ModelPort<ProfileRole> {
   const client = new Anthropic({ apiKey: options.apiKey ?? process.env.ANTHROPIC_API_KEY });
   return {
     async generate({ role, instruction, transcript }) {

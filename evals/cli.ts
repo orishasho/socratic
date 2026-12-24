@@ -23,6 +23,7 @@ import { MESSAGE_CASES } from "./messageCases";
 import { computeMetrics, formatMetricsTable } from "./metrics";
 import { offlineModel } from "./offlineModel";
 import { PERSONA_IDS, PERSONAS, type PersonaId } from "./personas";
+import type { EvalModel } from "./roles";
 import { runConversation } from "./runConversation";
 import type { Conversation } from "./types";
 import { VERDICT_CHECK_CASES } from "./verdictCheckCases";
@@ -40,7 +41,7 @@ function flags(args: string[]): Record<string, string> {
   );
 }
 
-function modelFor(profile: string, offline: boolean): ModelPort {
+function modelFor(profile: string, offline: boolean): EvalModel {
   if (offline) return offlineModel;
   if (!process.env.ANTHROPIC_API_KEY) {
     console.error("ANTHROPIC_API_KEY is not set (add it to .env.local), or run with --offline.");

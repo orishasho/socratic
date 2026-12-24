@@ -39,12 +39,7 @@ ${text}`,
  * Whether the wording disagrees with what code decided about the Step. Code owns the
  * decision; the model only reads the Hebrew, which code can't judge reliably.
  */
-export async function contradictsVerdict(
-  model: ModelPort,
-  text: string,
-  { step, valid }: StepVerdict,
-  role: "verdictCheck" | "judge" = "verdictCheck",
-): Promise<boolean> {
+export async function contradictsVerdict(model: ModelPort, text: string, { step, valid }: StepVerdict): Promise<boolean> {
   const question = valid
     ? `The step is CORRECT. This was verified; do not check it yourself.
 Does the message make the student doubt this step?
@@ -71,7 +66,7 @@ Otherwise answer NO, for example if it:
 - praises only the idea, the direction or one part of the step, and still sends the student to look at the step again
 - says nothing about whether the step is right`;
   const answer = await model.generate({
-    role,
+    role: "verdictCheck",
     instruction: `You check a math tutor's message to a student. The message is usually in Hebrew.
 The student has just written this step: ${step}
 ${question}

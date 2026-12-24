@@ -4,15 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 
-- [ ] The library's role type has the Tutor's four roles and is defined with the model port, not with the model names. The evals define the other two
-- [ ] A model that handles all six roles can be passed where the library needs four, without a cast
-- [ ] The evals can still run the Contradiction check with the judge model, without the library mentioning `judge`
-- [ ] The scripted model still serves the tests of the library and of the evals
-- [ ] Until ticket 03 moves them, the profiles may still list all six roles. Nothing else in `lib/` mentions the eval-only ones
-- [ ] Existing tests change in types or imports at most
-- [ ] An offline eval with the same seed gives the same conversations before and after
-- [ ] `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
+- [x] The library's role type has the Tutor's four roles and is defined with the model port, not with the model names. The evals define the other two
+- [x] A model that handles all six roles can be passed where the library needs four, without a cast
+- [x] The evals can still run the Contradiction check with the judge model, without the library mentioning `judge`
+- [x] The scripted model still serves the tests of the library and of the evals
+- [x] Until ticket 03 moves them, the profiles may still list all six roles. Nothing else in `lib/` mentions the eval-only ones
+- [x] Existing tests change in types or imports at most
+- [x] An offline eval with the same seed gives the same conversations before and after
+- [x] `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
