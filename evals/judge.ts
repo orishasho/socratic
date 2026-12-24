@@ -24,7 +24,7 @@ export function conversationTranscript(c: Conversation): TranscriptEntry[] {
 }
 
 /** Scores one conversation with the judge model role. */
-export async function judgeConversation(model: ModelPort, conversation: Conversation): Promise<number | null> {
+export async function judgeConversation(model: ModelPort<"judge">, conversation: Conversation): Promise<number | null> {
   const answer = await model.generate({
     role: "judge",
     instruction: `${RUBRIC}\n\nThe equation: ${conversation.problem.equation}\nReply with the score (a single digit) only.`,
@@ -43,7 +43,7 @@ export function parsePraise(text: string): PraiseVerdict | undefined {
  * Code already decided the math; the judge only compares two descriptions.
  * Undefined when code had no description to compare with.
  */
-export async function judgePraise(model: ModelPort, turn: TurnRecord): Promise<PraiseVerdict | undefined> {
+export async function judgePraise(model: ModelPort<"judge">, turn: TurnRecord): Promise<PraiseVerdict | undefined> {
   const event = turn.events.find((e) => e.type === "step_description");
   if (event?.type !== "step_description") return undefined;
   const answer = await model.generate({
@@ -64,9 +64,12 @@ NONE - it doesn't say what the student did.`,
 }
 
 /** Whether a delivered reply disagrees with what code decided about the Student's Step. Undefined when it isn't about one. */
-export async function judgeContradiction(model: ModelPort, turn: TurnRecord): Promise<boolean | undefined> {
+export async function judgeContradiction(model: ModelPort<"judge">, turn: TurnRecord): Promise<boolean | undefined> {
   const verdict = stepVerdictOf(turn.events);
-  return verdict && contradictsVerdict(model, turn.reply, verdict, "judge");
+  if (!verdict) return undefined;
+  // The library's own check, but answered by the judge model.
+  const judge: ModelPort = { generate: (request) => model.generate({ ...request, role: "judge" }) };
+  return contradictsVerdict(judge, turn.reply, verdict);
 }
 
 /** Picks up to `size` items, spread as evenly as possible across Personas. */

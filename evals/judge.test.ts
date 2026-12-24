@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { agreement, parsePraise, parseScore, stratifiedSample } from "./judge";
+import { scriptedModel } from "@/lib/model/scriptedModel";
+import type { TutorEvent } from "@/lib/session";
+import { agreement, judgeContradiction, parsePraise, parseScore, stratifiedSample } from "./judge";
+import type { TurnRecord } from "./types";
 
 describe("parseScore", () => {
   it("reads the first score from 1 to 5", () => {
@@ -16,6 +19,32 @@ describe("parsePraise", () => {
     expect(parsePraise("Mismatch.")).toBe("mismatch");
     expect(parsePraise("NONE")).toBe("none");
     expect(parsePraise("I am not sure")).toBeUndefined();
+  });
+});
+
+describe("judgeContradiction", () => {
+  const turn = (events: TutorEvent[]): TurnRecord => ({
+    input: { type: "step", text: "3x+6=x+4" },
+    reply: "יפה מאוד, ממשיכים.",
+    replyKind: "hint",
+    events,
+    leakAfterGuardrail: false,
+    rejectedDrafts: [],
+    equationsStated: 0,
+    equationsIncorrect: 0,
+  });
+
+  it("asks the judge, not the Tutor's own check, whether the reply disagrees with the Step", async () => {
+    const model = scriptedModel<"judge">({ judge: () => "YES", verdictCheck: () => "NO" });
+    expect(await judgeContradiction(model, turn([{ type: "invalid_step", equation: "3x+6=x+4" }]))).toBe(true);
+    expect(model.calls.map((c) => c.role)).toEqual(["judge"]);
+    expect(model.calls[0].instruction).toContain("The student has just written this step: 3x+6=x+4\nThe step is WRONG.");
+  });
+
+  it("asks nothing when the reply isn't about a Step", async () => {
+    const model = scriptedModel<"judge">();
+    expect(await judgeContradiction(model, turn([]))).toBeUndefined();
+    expect(model.calls).toEqual([]);
   });
 });
 

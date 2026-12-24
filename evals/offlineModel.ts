@@ -1,11 +1,11 @@
-import type { ModelPort } from "@/lib/model/modelPort";
+import type { EvalModel } from "./roles";
 
 /**
  * A rule-based stand-in for every model role, so the harness can run end to
  * end without an API key (smoke tests, CI). It measures the code-owned
  * teaching flow only; wording quality needs the real models.
  */
-export const offlineModel: ModelPort = {
+export const offlineModel: EvalModel = {
   async generate({ role, transcript }) {
     switch (role) {
       case "classifier": {

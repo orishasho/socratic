@@ -1,20 +1,25 @@
-import type { ModelRole } from "./models";
+/** The model roles the Tutor needs. A client may add its own on top. */
+export type TutorRole = "tutor" | "classifier" | "leakCheck" | "verdictCheck";
 
 /** One line of a conversation as the model sees it. */
 export type TranscriptEntry =
   | { from: "student"; kind: "step" | "message"; text: string }
   | { from: "tutor"; text: string };
 
-export type ModelRequest = {
-  role: ModelRole;
+export type ModelRequest<Role extends string = TutorRole> = {
+  role: Role;
   /** What the model must do now: built by code (ADR 0001). */
   instruction: string;
   transcript: TranscriptEntry[];
 };
 
-/** The only way the app reaches a language model. Injected so tests can script it. */
-export interface ModelPort {
-  generate(request: ModelRequest): Promise<string>;
+/**
+ * The only way the app reaches a language model. Injected so tests can script it.
+ * A port with more roles fits where fewer are needed. `generate` is a property, not a
+ * method, so that TypeScript also rejects the opposite: a port that lacks a role.
+ */
+export interface ModelPort<Role extends string = TutorRole> {
+  generate: (request: ModelRequest<Role>) => Promise<string>;
 }
 
 export function renderTranscript(transcript: TranscriptEntry[]): string {

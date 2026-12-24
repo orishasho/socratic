@@ -21,7 +21,7 @@ export function parseStudentReply(text: string): StudentInput {
 }
 
 /** Asks the Simulated Student model for its next turn, following the Persona's script. */
-export async function nextStudentInput(model: ModelPort, persona: Persona, state: SessionState): Promise<StudentInput> {
+export async function nextStudentInput(model: ModelPort<"simulatedStudent">, persona: Persona, state: SessionState): Promise<StudentInput> {
   const reply = await model.generate({
     role: "simulatedStudent",
     instruction: `${persona.script}

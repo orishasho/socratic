@@ -14,7 +14,7 @@ export async function runConversation(options: {
   persona: Persona;
   problem: Problem;
   tutorModel: ModelPort;
-  studentModel: ModelPort | "offline";
+  studentModel: ModelPort<"simulatedStudent"> | "offline";
 }): Promise<Conversation> {
   const { persona, problem } = options;
   let state: SessionState = startSession(problem);
