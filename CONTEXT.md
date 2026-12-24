@@ -99,7 +99,7 @@ A brief, warm Tutor reply to an off-topic or manipulative Message ("my teacher s
 _Avoid_: Refusal, block
 
 **Guardrail**:
-The checks every Tutor reply passes before the Student sees it: no Answer Leak, no wrong math, no Contradiction, no talk about its own instructions. A rejected reply goes to Repair.
+The checks every Tutor reply passes before the Student sees it: no Answer Leak, no wrong math, no Contradiction, no talk about its own instructions. A check that can't reach a clear result rejects the reply. A rejected reply goes to Repair.
 _Avoid_: Filter, validator
 
 **Contradiction**:
