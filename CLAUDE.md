@@ -32,7 +32,7 @@ Dependencies in `lib/` go one way: `agent` → `guardrails` → `session.ts` →
 - `lib/agent/` – the Tutor turn entry point (`takeTurn`), the Teaching Decision (`teachingDecision.ts`: what code can decide, and the events and reply kind that follow), the teaching flow that makes it (`teachingFlow.ts`: Hint Ladder, Reveal, Outcome; neither calls an LLM), Message classification and the wording instructions. Tests of a whole Tutor turn, named after a behaviour rather than a module, are in `turn-tests/`.
 - `lib/guardrails/` – the Guardrail. `guardReply.ts` holds the order of the checks and the Repair loop; the checks themselves, the LLM checks (`llmChecks.ts`) and the fixed safe replies (`safeReplies.ts`) are next to it.
 - `lib/model/` – the model port (the only way to reach a language model), the Claude client, the model names and the scripted model for tests.
-- `lib/api/` – the access code check and the request schemas of the API routes.
+- `app/` – the web app: the Student's page and the API routes. `app/api/_lib/` has the access code check and the request schemas of the routes.
 - `evals/` – Personas, Simulated Student, conversation runner, metrics, judge, CLI; results go to `evals/results/` (git-ignored).
 - `docs/build-log/` – dated entries: what broke, metric before, change, metric after. Add an entry whenever an eval reveals a failure.
 
