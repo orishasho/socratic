@@ -4,7 +4,7 @@
 
 Today both LLM checks (Answer Leak and Contradiction) count any answer without the word "yes" as "no problem". A model that answers "כן", or "The message is a leak", lets the draft through. Nothing is logged, so it looks like a clean pass, and the metrics can even look better. There is no evidence that Claude does this now. The risk grows with other providers.
 
-**Blocked by:** the provider-agnostic work (`.scratch/provider-agnostic/spec.md`). Start once it is done.
+**Blocked by:** all six tickets of the provider-agnostic work (`.scratch/provider-agnostic/issues/`).
 
 **Status:** ready-for-agent
 
