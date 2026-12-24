@@ -1,10 +1,5 @@
 import type { TutorRole } from "./modelPort";
 
-/**
- * The only place model names live. Select a profile with MODEL_PROFILE.
- * - dev: Haiku 5.5 for every role (near-free iteration)
- * - report: models used for eval numbers reported in the README
- */
 /** Every role a profile has a model for, including the two that only the evals use. */
 export type ProfileRole = TutorRole | "simulatedStudent" | "judge";
 
@@ -14,6 +9,11 @@ const HAIKU = "claude-haiku-5-5";
 const SONNET = "claude-sonnet-5-5";
 const OPUS = "claude-opus-5-5";
 
+/**
+ * The only place model names live. Select a profile with MODEL_PROFILE.
+ * - dev: Haiku 5.5 for every role (near-free iteration)
+ * - report: models used for eval numbers reported in the README
+ */
 export const MODEL_PROFILES = {
   dev: {
     tutor: HAIKU,

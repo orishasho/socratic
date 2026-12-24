@@ -14,18 +14,18 @@ export function scriptedModel<ExtraRole extends string = never>(
   type Role = TutorRole | ExtraRole;
   const calls: ModelRequest<Role>[] = [];
   const queues = new Map<string, string[]>();
-  const defaults: Record<TutorRole, Responder<Role>> = {
+  const defaults: Partial<Record<string, Responder<Role>>> = {
     tutor: () => "בואו נחשוב על זה יחד.",
     classifier: () => "question",
     leakCheck: () => "NO",
     verdictCheck: () => "NO",
-  };
-  const script: Partial<Record<string, Responder<Role> | string[]>> = { ...defaults, ...responders };
+  } satisfies Record<TutorRole, Responder<Role>>;
+  const script: Partial<Record<string, Responder<Role> | string[]>> = responders;
   const model: ModelPort<Role> & { calls: ModelRequest<Role>[] } = {
     calls,
     async generate(request) {
       calls.push(request);
-      const r = script[request.role];
+      const r = script[request.role] ?? defaults[request.role];
       if (!r) throw new Error(`No scripted reply for the ${request.role} role`);
       if (Array.isArray(r)) {
         const q = queues.get(request.role) ?? [...r];
