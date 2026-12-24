@@ -26,5 +26,4 @@ The sources are in `docs/research/2026-12-23-provider-agnostic-model-layer.md`.
 
 - Using another provider means writing one small adapter and a profile. The repo provides a guide and a reusable adapter test.
 - Passing the adapter test does not make a provider trustworthy: the prompts and checks were tuned on Claude. Before deploying another provider, run the `leakcheck`, `verdictcheck` and `classify` evals, then a full eval compared with the README results, keeping `simulatedStudent` and `judge` on Claude. This is documented, not enforced.
-- The Guardrail cannot assume that every model answers a check as asked. An unclear or empty answer is asked once more, then rejects the draft.
 - With only one adapter in the repo, Claude's assumptions may still hide in the interface until a second one is written.
