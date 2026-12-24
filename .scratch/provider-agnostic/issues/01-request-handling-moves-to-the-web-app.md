@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 
-- [ ] The access code check and the request schemas, with their tests, are on the web app's side, in a folder that Next.js doesn't turn into a route. `lib/api` is gone
-- [ ] Their tests still run as part of `npm test`; the number of tests doesn't drop
-- [ ] The API gives the same responses as before: a wrong access code, a malformed request, a finished Problem, a normal turn
-- [ ] The layout section of `CLAUDE.md` matches
-- [ ] No re-exports are left at the old paths
-- [ ] `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
+- [x] The access code check and the request schemas, with their tests, are on the web app's side, in a folder that Next.js doesn't turn into a route. `lib/api` is gone
+- [x] Their tests still run as part of `npm test`; the number of tests doesn't drop
+- [x] The API gives the same responses as before: a wrong access code, a malformed request, a finished Problem, a normal turn
+- [x] The layout section of `CLAUDE.md` matches
+- [x] No re-exports are left at the old paths
+- [x] `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
